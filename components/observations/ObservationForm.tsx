@@ -3,7 +3,6 @@ import {useBackHandler} from '@react-native-community/hooks';
 import {useHeaderHeight} from '@react-navigation/elements';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {useMutation} from '@tanstack/react-query';
-import {AxiosError} from 'axios';
 
 import {add} from 'date-fns';
 import _ from 'lodash';
@@ -27,8 +26,7 @@ import {SwitchField} from 'components/form/SwitchField';
 import {TextField, TextFieldComponent} from 'components/form/TextField';
 import {AvalancheObservationSection} from 'components/observations/AvalancheObservationSection';
 import {ObservationFormData, defaultObservationFormData, simpleObservationFormSchema} from 'components/observations/ObservationFormData';
-import {UploaderState, getUploader} from 'components/observations/uploader/ObservationsUploader';
-import {TaskStatus} from 'components/observations/uploader/Task';
+import {getUploader} from 'components/observations/uploader/ObservationsUploader';
 import {Body, BodySemibold, Title3Semibold} from 'components/text';
 import helpStrings from 'content/helpStrings';
 import {getPresentedFromForAnalytics, useAnalytics} from 'hooks/useAnalytics';
@@ -131,79 +129,48 @@ export const ObservationForm: React.FC<{
 
   const maxImageCount = 8;
 
-  const mutation = useMutation<void, AxiosError, ObservationFormData>({
+  const mutation = useMutation<void, Error, ObservationFormData>({
     mutationFn: async (observationFormData: ObservationFormData) => {
       logger.info({formValues: observationFormData}, 'submitting observation');
-      const observationId = await getUploader().submitObservation({
+      const uploader = getUploader();
+      const observationId = await uploader.submitObservation({
         center_id,
         apiPrefix: nationalAvalancheCenterHost,
         observationFormData,
       });
-      const promise: Promise<void> = new Promise((resolve, reject) => {
-        let lastObsStatus: TaskStatus | null = null;
-        const listener = (uploaderState: UploaderState) => {
-          const upload = uploaderState.observations.find(o => o.id === observationId);
-          if (!upload) {
-            // if it's not there, then it must be done
-            if (lastObsStatus !== 'success') {
-              logger.debug('observation submitted successfully!', {observationId});
-              lastObsStatus = 'success';
-              resolve();
-              getUploader().unsubscribeFromStateUpdates(listener);
-              Toast.show({
-                type: 'success',
-                text1: 'Thank you! Your observation has been submitted.',
-                position: 'bottom',
-              });
-            }
-            return;
-          }
-          if (upload.status !== lastObsStatus) {
-            if (!lastObsStatus) {
-              if (uploaderState.networkStatus === 'offline') {
-                Toast.show({
-                  type: 'info',
-                  text1: 'You are currently offline. Your observation will automatically be submitted when you are back online.',
-                  position: 'bottom',
-                });
-              } else {
-                Toast.show({
-                  type: 'info',
-                  text1: 'Your observation has been captured, and is uploading now. Thank you!',
-                  position: 'bottom',
-                });
-              }
-            } else if (upload.status === 'error') {
-              logger.debug('observation failed', {observationId});
-              reject(new Error('Observation upload failed'));
-              getUploader().unsubscribeFromStateUpdates(listener);
-              Toast.show({
-                type: 'error',
-                text1: `I'm sorry, there was an error uploading your observation. Please try again later.`,
-                position: 'bottom',
-              });
-            }
-            lastObsStatus = upload.status;
-          }
-        };
-        getUploader().subscribeToStateUpdates(listener);
-        listener(getUploader().getState());
+      Toast.show({
+        type: 'info',
+        text1:
+          uploader.getState().networkStatus === 'offline'
+            ? 'You are currently offline. Your observation will automatically be submitted when you are back online.'
+            : 'Your observation has been captured, and is uploading now. Thank you!',
+        position: 'bottom',
       });
-      return promise;
+
+      const completion = await uploader.awaitObservationOutcome(observationId);
+      if (completion.outcome === 'error') {
+        logger.debug({observationId}, 'observation failed');
+        Toast.show({
+          type: 'error',
+          text1: `There was an error uploading your observation. Please try again later.`,
+          position: 'bottom',
+        });
+        throw new Error('Observation upload failed');
+      }
+      logger.debug({observationId}, 'observation submitted successfully!');
+      Toast.show({
+        type: 'success',
+        text1: 'Thank you! Your observation has been submitted.',
+        position: 'bottom',
+      });
     },
-    retry: true,
+    retry: false,
     // This mutation is always allowed to run! The uploader manages retries and persistence of this task
     networkMode: 'always',
   });
 
   const onSubmitHandler = useCallback(
     (data: ObservationFormData) => {
-      // Submit button turns into a cancel button
-      if (mutation.isLoading) {
-        mutation.reset();
-        return;
-      }
-
       mutation.mutate(data);
     },
     [mutation],

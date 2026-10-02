@@ -117,7 +117,7 @@ export const avalancheObservationFormSchema = z
   .object({
     status: z.string(),
     private: z.boolean(),
-    date: z.date({required_error: required}),
+    date: z.coerce.date({required_error: required}),
     date_known: z.boolean().nullable().optional(),
     time: z.string().nullable().optional(),
     time_known: z.boolean().nullable().optional(),

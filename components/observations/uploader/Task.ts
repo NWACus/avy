@@ -14,6 +14,9 @@ const taskQueueEntrySchema = z.discriminatedUnion('type', [
     avalancheId: z.number().optional(),
     attemptCount: z.number(),
     status: taskStatus.default('pending'),
+    interrupted: z.boolean().optional(),
+    imageFile: z.string().optional(),
+    originalFileName: z.string().optional(),
     data: z.object({
       apiPrefix: z.string(),
       image: z.object({
@@ -41,6 +44,9 @@ const taskQueueEntrySchema = z.discriminatedUnion('type', [
     parentId: z.string().uuid().optional(),
     attemptCount: z.number(),
     status: taskStatus.default('pending'),
+    interrupted: z.boolean().optional(),
+    droppedImageCount: z.number().optional(),
+    dedupeAttempts: z.number().optional(),
     data: z.object({
       formData: simpleObservationFormSchema,
       extraData: z.object({
@@ -64,3 +70,17 @@ export type ImageTaskData = ImageTask['data'];
 export const isImageTask = (entry: TaskQueueEntry): entry is ImageTask => entry.type === 'image';
 
 export const taskQueueSchema = z.array(taskQueueEntrySchema);
+
+const observationCompletionSchema = z.object({
+  taskId: z.string(),
+  centerId: avalancheCenterIDSchema,
+  outcome: z.enum(['success', 'error', 'deduped']),
+  serverObservationId: z.string().optional(),
+  droppedImageCount: z.number(),
+  completedAt: z.string(),
+  locationName: z.string().optional(),
+  isViewable: z.boolean().optional(),
+});
+export type ObservationCompletion = z.infer<typeof observationCompletionSchema>;
+
+export const observationCompletionsSchema = z.array(observationCompletionSchema);

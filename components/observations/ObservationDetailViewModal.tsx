@@ -12,6 +12,8 @@ import {useAvalancheCenterCapabilities} from 'hooks/useAvalancheCenterCapabiliti
 import {useAvalancheCenterMetadata} from 'hooks/useAvalancheCenterMetadata';
 import {useNACObservation} from 'hooks/useNACObservation';
 import React, {useCallback, useMemo} from 'react';
+import {Platform} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MainStackNavigationProps} from 'routes';
 import {colorLookup} from 'theme';
 import {AllAvalancheCenterCapabilities, AvalancheCenterID, mapFeaturesForCenter, MapLayer, Observation} from 'types/nationalAvalancheCenter';
@@ -72,8 +74,10 @@ interface ObsDetailModalHeaderProps {
 }
 
 const ObsDetailModalHeader: React.FunctionComponent<ObsDetailModalHeaderProps> = ({title, centerId, onClosePressed}) => {
+  const insets = useSafeAreaInsets();
+  const statusBarInset = Platform.OS === 'android' ? insets.top : 0;
   return (
-    <View style={{width: '100%', backgroundColor: colorLookup('white'), paddingVertical: 8, justifyContent: 'center', alignContent: 'center'}}>
+    <View style={{width: '100%', backgroundColor: colorLookup('white'), paddingTop: statusBarInset + 8, paddingBottom: 8, justifyContent: 'center', alignContent: 'center'}}>
       <HStack justifyContent="space-between" space={8} px={16}>
         <IconButton
           size={24}

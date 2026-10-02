@@ -33,7 +33,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#152E57"
       },
-      "permissions": ["READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+      "permissions": ["READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS"],
       "intentFilters": [
         {
           "action": "VIEW",
@@ -60,6 +60,14 @@
       "@react-native-community/datetimepicker",
       "@react-native-vector-icons/ionicons",
       "./plugins/withAndroidSplashBranding",
+      "./plugins/withBackgroundUploadService",
+      [
+        "expo-notifications",
+        {
+          "color": "#152E57",
+          "enableRemoteNotifications": false
+        }
+      ],
       [
         "expo-splash-screen",
         {

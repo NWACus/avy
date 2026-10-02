@@ -1,9 +1,15 @@
-import axios from 'axios';
+import * as Sentry from '@sentry/react-native';
+
 import {ImagePickerAssetSchema} from 'components/observations/ObservationFormData';
+import {ImageTask} from 'components/observations/uploader/Task';
+import {fileNameFromUri, getUploadFile, payloadFileName, writeUploadFileAtomically} from 'components/observations/uploader/uploadFiles';
+import {MissingUploadFileError, UploadRequestOptions, uploadJsonFile} from 'components/observations/uploader/uploadJsonFile';
 import {format, parse} from 'date-fns';
+import {File} from 'expo-file-system';
 import {ImageManipulator, SaveFormat} from 'expo-image-manipulator';
 
-import {AvalancheCenterID, MediaItem, MediaUsage} from 'types/nationalAvalancheCenter';
+import {logger} from 'logger';
+import {MediaItem, imageMediaSchema} from 'types/nationalAvalancheCenter';
 import {NACApiVersion, nacUrl} from 'utils/nationalAvalancheCenterApi';
 
 interface PickedImage {
@@ -12,20 +18,16 @@ interface PickedImage {
   height: number;
   exif?: ImagePickerAssetSchema['exif'];
 }
-interface UploadImageOptions {
-  apiPrefix: string;
-  apiVersion: NACApiVersion;
-  center_id: AvalancheCenterID;
-  image: PickedImage;
-  name: string;
-  title: string;
-  photoUsage: MediaUsage;
-  caption?: string;
-}
 
-const loadImageData = async ({uri, width, height}: PickedImage): Promise<{imageDataBase64: string; mimeType: string; filename: string}> => {
-  // This weird use of `slice` is because the version of Hermes that Expo is currently pinned to doesn't support `at()`
-  const filename = uri.split('/').slice(-1)[0];
+let preparationQueue: Promise<unknown> = Promise.resolve();
+
+const prepareOneAtATime = <T>(prepare: () => Promise<T>): Promise<T> => {
+  const prepared = preparationQueue.then(prepare);
+  preparationQueue = prepared.catch(() => undefined);
+  return prepared;
+};
+
+const loadImageData = async ({uri, width, height}: PickedImage): Promise<string> => {
   const portrait = height > width;
   const maxDimension = portrait ? height : width;
   const clampedDimension = Math.min(maxDimension, 2048);
@@ -47,7 +49,7 @@ const loadImageData = async ({uri, width, height}: PickedImage): Promise<{imageD
   }
   const imageRef = await context.renderAsync();
   const result = await imageRef.saveAsync({format: SaveFormat.JPEG, base64: true, compress: 0.9});
-  return {imageDataBase64: result.base64 ?? '', filename, mimeType: 'image/jpeg'};
+  return result.base64 ?? '';
 };
 
 // Return a date string in the format that the NAC API expects, or null if the EXIF data is missing or malformed
@@ -66,12 +68,21 @@ export const captureDateFromExif = (exif?: PickedImage['exif']): string | null =
   return null;
 };
 
-export const uploadImage = async (taskId: string, {apiPrefix, apiVersion, image, name, center_id, photoUsage, title, caption}: UploadImageOptions): Promise<MediaItem> => {
-  const {imageDataBase64, filename, mimeType} = await loadImageData(image);
+export const prepareImagePayload = async (task: ImageTask): Promise<File> => {
+  const existing = getUploadFile(payloadFileName(task.id));
+  if (existing.exists) {
+    return existing;
+  }
+  const {image, name, center_id, photoUsage, title, caption} = task.data;
+  const source = task.imageFile ? getUploadFile(task.imageFile) : new File(image.uri);
+  if (!source.exists) {
+    throw new MissingUploadFileError(source.uri);
+  }
+  const imageDataBase64 = await loadImageData({...image, uri: source.uri});
   const payload = {
-    file: `data:${mimeType};base64,${imageDataBase64}`,
+    file: `data:image/jpeg;base64,${imageDataBase64}`,
     type: 'image',
-    file_name: filename,
+    file_name: task.originalFileName ?? fileNameFromUri(image.uri),
     center_id,
     forecast_zone_id: [],
     taken_by: name,
@@ -82,12 +93,21 @@ export const uploadImage = async (taskId: string, {apiPrefix, apiVersion, image,
     caption,
     // TODO would be nice to tag images that came from this app, but haven't figured that out yet
   };
+  return writeUploadFileAtomically(payloadFileName(task.id), JSON.stringify(payload));
+};
 
-  const response = await axios.post<MediaItem>(nacUrl(apiPrefix, apiVersion, 'media'), payload, {
-    headers: {
-      // Public API uses the Origin header to determine who's authorized to call it
-      Origin: 'https://nwac.us',
-    },
-  });
-  return response.data;
+export const uploadImage = async (task: ImageTask, apiVersion: NACApiVersion, options: UploadRequestOptions): Promise<MediaItem> => {
+  const payload = await prepareOneAtATime(() => prepareImagePayload(task));
+  const url = nacUrl(task.data.apiPrefix, apiVersion, 'media');
+  const response = await uploadJsonFile(url, payload, options);
+  if (!response || typeof response !== 'object') {
+    throw new Error('media upload response did not include a media item');
+  }
+  const parsed = imageMediaSchema.safeParse(response);
+  if (!parsed.success) {
+    logger.warn({error: parsed.error, url, taskId: task.id}, 'media upload response did not match the image media schema');
+    Sentry.captureException(parsed.error, {tags: {zod_error: true, url}});
+    return response as MediaItem;
+  }
+  return parsed.data;
 };

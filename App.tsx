@@ -29,6 +29,7 @@ import {IntlProvider} from 'intl';
 import {logFilePath, logger} from 'logger';
 import {LoggerContext, LoggerProps} from 'loggerContext';
 import {prefetchAllActiveForecasts} from 'network/prefetchAllActiveForecasts';
+import {USER_AGENT} from 'network/userAgent';
 import {AvalancheCenterWebsites} from 'types/nationalAvalancheCenter';
 
 import 'date-time-format-timezone';
@@ -39,6 +40,7 @@ import {File} from 'expo-file-system';
 import {MapPersistenceProvider, useMapPersistence} from 'MapPersistence';
 import {PreferencesProvider, usePreferences} from 'Preferences';
 import {NotFoundError} from 'types/requests';
+import {registerBackgroundTask} from 'utils/backgroundTasks';
 import {RequestedTime} from 'utils/date';
 
 import Mapbox from '@rnmapbox/maps';
@@ -48,7 +50,13 @@ import * as messages from 'compiled-lang/en.json';
 import {Button} from 'components/content/Button';
 import {Center, VStack} from 'components/core';
 import {KillSwitchMonitor} from 'components/KillSwitchMonitor';
+import {CBAC_COVERAGE_CENTER_ID} from 'components/map/AvalancheForecastMapView';
+import {BackgroundUploadFlagSync} from 'components/observations/uploader/BackgroundUploadFlagSync';
+import {setUpObservationUploadTask} from 'components/observations/uploader/backgroundUploadTask';
+import {requestNotificationPermission, setUpCompletionNotifications} from 'components/observations/uploader/completionNotifications';
+import {ObservationNotificationResponder} from 'components/observations/uploader/ObservationNotificationResponder';
 import {getUploader} from 'components/observations/uploader/ObservationsUploader';
+import {setUpUploadService} from 'components/observations/uploader/uploadService';
 import {DrawerNavigator} from 'components/screens/navigation/Drawer';
 import {SecondarySplashScreen} from 'components/splash/SecondarySplashScreen';
 import {Body, BodyBlack, Title3Black} from 'components/text';
@@ -99,9 +107,7 @@ const formatURI = (
   return msg;
 };
 
-axios.defaults.headers.common['User-Agent'] = `avy/${Application.nativeApplicationVersion || '0.0.0'}.${Application.nativeBuildVersion || '0'}+${
-  Updates.channel || 'development'
-}-${process.env.EXPO_PUBLIC_GIT_REVISION || 'git-revision'}`;
+axios.defaults.headers.common['User-Agent'] = USER_AGENT;
 axios.defaults.timeout = 20 * 1000;
 
 axios.interceptors.request.use(request => {
@@ -230,9 +236,10 @@ TaskManager.defineTask(BACKGROUND_CACHE_RECONCILIATION_TASK, () => {
   }
   return Promise.resolve(BackgroundFetch.BackgroundTaskResult.Success);
 });
-void BackgroundFetch.registerTaskAsync(BACKGROUND_CACHE_RECONCILIATION_TASK, {
-  minimumInterval: 15 * 60, // fifteen minutes, in seconds
-});
+void registerBackgroundTask(BACKGROUND_CACHE_RECONCILIATION_TASK, 15);
+setUpObservationUploadTask();
+setUpUploadService();
+setUpCompletionNotifications();
 
 const asyncStoragePersister = createAsyncStoragePersister({
   storage: AsyncStorage,
@@ -438,6 +445,12 @@ const BaseApp: React.FunctionComponent<{
     }
   }, [navigationRef]);
 
+  const [navigationReady, setNavigationReady] = useState(false);
+  const onNavigationReady = useCallback(() => {
+    trackNavigationChange();
+    setNavigationReady(true);
+  }, [trackNavigationChange]);
+
   const [splashScreenVisible, setSplashScreenVisible] = useState(true);
   useEffect(() => {
     // Hide the splash screen, but bake in a delay so that we are ready to render a view
@@ -470,6 +483,25 @@ const BaseApp: React.FunctionComponent<{
         setUpdateStatus('ready');
       });
   }, [setUpdateStatus, logger]);
+
+  const firstRunModalsPending =
+    !preferences.hasSeenFRE || (preferences.center === CBAC_COVERAGE_CENTER_ID && !preferences.hasSeenCBACForecastFirstRun && (!mapPersistenceLoaded || !isInNoCenterExperience));
+  useEffect(() => {
+    if (updateStatus !== 'ready' || firstRunModalsPending) {
+      return;
+    }
+    if (AppState.currentState === 'active') {
+      void requestNotificationPermission();
+      return;
+    }
+    const subscription = AppState.addEventListener('change', (status: AppStateStatus) => {
+      if (status === 'active') {
+        subscription.remove();
+        void requestNotificationPermission();
+      }
+    });
+    return () => subscription.remove();
+  }, [updateStatus, firstRunModalsPending]);
 
   const [startupPaused, {off: unpauseStartup}] = useToggle(process.env.EXPO_PUBLIC_PAUSE_ON_STARTUP === 'true');
 
@@ -545,7 +577,9 @@ const BaseApp: React.FunctionComponent<{
       <GestureHandlerRootView style={{flex: 1}}>
         <SafeAreaProvider>
           <HTMLRendererConfig>
-            <NavigationContainer linking={linking} ref={navigationRef} onReady={trackNavigationChange} onStateChange={trackNavigationChange}>
+            <NavigationContainer linking={linking} ref={navigationRef} onReady={onNavigationReady} onStateChange={trackNavigationChange}>
+              <BackgroundUploadFlagSync />
+              <ObservationNotificationResponder navigationRef={navigationRef} navigationReady={navigationReady} />
               <KillSwitchMonitor>
                 <SelectProvider>
                   <StatusBar barStyle={'dark-content'} animated={false} />

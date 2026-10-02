@@ -1,12 +1,13 @@
-import axios from 'axios';
 import {format} from 'date-fns';
 
-import {ObservationTaskData} from 'components/observations/uploader/Task';
+import {ObservationTask} from 'components/observations/uploader/Task';
+import {payloadFileName, writeUploadFileAtomically} from 'components/observations/uploader/uploadFiles';
+import {UploadRequestOptions, uploadJsonFile} from 'components/observations/uploader/uploadJsonFile';
 import {logger} from 'logger';
 import {Observation, ObservationSource} from 'types/nationalAvalancheCenter';
 
-export async function uploadObservation(id: string, data: ObservationTaskData): Promise<Observation> {
-  const {formData, extraData} = data;
+export async function uploadObservation(task: ObservationTask, options: UploadRequestOptions): Promise<Partial<Observation> | undefined> {
+  const {formData, extraData} = task.data;
   const {url, ...params} = extraData;
   const avalancheFormData = formData.avalanches || [];
   const payload: Partial<Observation> = {
@@ -25,16 +26,12 @@ export async function uploadObservation(id: string, data: ObservationTaskData): 
     })),
   };
   try {
-    const {data: responseData} = await axios.post<Observation>(url, payload, {
-      headers: {
-        // Public API uses the Origin header to determine who's authorized to call it
-        Origin: 'https://nwac.us',
-      },
-    });
+    const payloadFile = await writeUploadFileAtomically(payloadFileName(task.id), JSON.stringify(payload));
+    const responseData = await uploadJsonFile(url, payloadFile, options);
     // You'd think we could feed data to Zod and get a strongly typed object back, but
     // the object that we get back from the post can't actually be parsed by our schema :(
     // TODO(skuznets): figure out what we get from POST and actually parse it ...
-    return responseData;
+    return responseData && typeof responseData === 'object' ? responseData : undefined;
   } catch (error) {
     logger.error(
       {
