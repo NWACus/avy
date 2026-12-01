@@ -57,6 +57,7 @@ import * as Updates from 'expo-updates';
 import {FeatureFlagsProvider, useFeatureFlagsLoaded} from 'FeatureFlags';
 import {useNACApiVersion} from 'hooks/useNACApiVersion';
 import {useToggle} from 'hooks/useToggle';
+import {LINKING_CONFIG} from 'linking';
 import {filterLoggedData} from 'logging/filterLoggedData';
 import {PostHogProvider} from 'posthog-react-native';
 import {startupUpdateCheck, UpdateStatus} from 'Updates';
@@ -493,28 +494,16 @@ const BaseApp: React.FunctionComponent<{
     );
   }
 
+  const appUrlPrefix = Linking.createURL('/'); // e.g. avy:///
+  const appUrlScheme = appUrlPrefix.slice(0, appUrlPrefix.indexOf(':') + 1); // e.g. avy:
   const linking = {
     prefixes: [
       // Prefixes are removed from URL before parsing
       AvalancheCenterWebsites['NWAC'],
+      appUrlPrefix,
     ],
-    filter: (url: string) => url.includes('/observations/'), // Only handle observation links
-    config: {
-      screens: {
-        MainStack: {
-          path: 'observations/#/view/observations',
-          initialRouteName: 'bottomTabs',
-          screens: {
-            bottomTabs: {
-              screens: {
-                Observations: '',
-              },
-            },
-            observationModal: ':id',
-          },
-        },
-      },
-    },
+    filter: (url: string) => url.includes('/observations/') || url.startsWith(appUrlScheme), // Only handle observation links from the web
+    config: LINKING_CONFIG,
     getStateFromPath: (
       path: string,
       opts:

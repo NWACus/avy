@@ -4,6 +4,7 @@
     "slug": "avalanche-forecast",
     "owner": "nwac",
     "version": "1.0.18",
+    "scheme": "avy",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
