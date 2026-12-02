@@ -198,7 +198,28 @@ export const settingsMenuItems: Record<AvalancheCenterID, {title: string; url: s
       url: 'https://www.esavalanche.org/local-avalanche-course-providers/',
     },
   ],
-  GNFAC: [],
+  GNFAC: [
+    {
+      title: 'About GNFAC',
+      url: 'https://www.mtavalanche.com/gnfac/staff',
+    },
+    {
+      title: 'Weather Resources',
+      url: 'https://www.mtavalanche.com/weather',
+    },
+    {
+      title: 'Avalanche Education',
+      url: 'https://www.mtavalanche.com/workshops/calendar',
+    },
+    {
+      title: 'Donate',
+      url: 'https://www.mtavalanche.com/gnfac/donate',
+    },
+    {
+      title: 'Contact',
+      url: 'https://www.mtavalanche.com/contact',
+    },
+  ],
   HAC: [],
   HPAC: [
     {
@@ -227,7 +248,28 @@ export const settingsMenuItems: Record<AvalancheCenterID, {title: string; url: s
     },
   ],
   IPAC: [],
-  KPAC: [],
+  KPAC: [
+    {
+      title: 'Courses',
+      url: 'https://kachinapeaks.org/classes-and-registration',
+    },
+    {
+      title: 'Donate/Sponsor',
+      url: 'https://kachinapeaks.org/Support',
+    },
+    {
+      title: 'Newsletter',
+      url: 'https://kachinapeaks.org/Newsletter',
+    },
+    {
+      title: 'About',
+      url: 'https://kachinapeaks.org/About',
+    },
+    {
+      title: 'Contact',
+      url: 'https://kachinapeaks.org/Contact',
+    },
+  ],
   MSAC: [],
   MWAC: [],
   TAC: [],
