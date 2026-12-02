@@ -77,7 +77,7 @@ export const AvalancheProblemCard: React.FunctionComponent<AvalancheProblemCardP
         />
       </HStack>
       {problem.discussion && <HTML source={{html: problem.discussion}} />}
-      {problem.media && cardWidth > 0 && <MediaPreview center_id={center_id} mediaItem={problem.media} thumbnailAspectRatio={1.3} thumbnailHeight={cardWidth / 1.3} />}
+      {!!problem.media.type && cardWidth > 0 && <MediaPreview center_id={center_id} mediaItem={problem.media} thumbnailAspectRatio={1.3} thumbnailHeight={cardWidth / 1.3} />}
     </VStack>
   );
 };
