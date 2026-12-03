@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import {Ionicons} from '@react-native-vector-icons/ionicons/static';
 import {Card} from 'components/content/Card';
 import {Collapsible} from 'components/content/Collapsible';
 import {HStack, VStack, View} from 'components/core';
