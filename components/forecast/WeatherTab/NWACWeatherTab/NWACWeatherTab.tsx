@@ -203,6 +203,10 @@ export const NWACWeatherTab: React.FC<NWACWeatherTabProps> = ({zone, center_id, 
           </HStack>
         </Card>
 
+        {weatherZones.map(weatherZone => (
+          <NWACWeatherZoneForecast key={weatherZone.id} issuance={issuance} zone={weatherZone} periodKeys={shown.periodKeys} held={shown.held ?? false} />
+        ))}
+
         {issuance.synopsis && (
           <CollapsibleCard
             center_id={center_id}
@@ -216,9 +220,18 @@ export const NWACWeatherTab: React.FC<NWACWeatherTabProps> = ({zone, center_id, 
           </CollapsibleCard>
         )}
 
-        {weatherZones.map(weatherZone => (
-          <NWACWeatherZoneForecast key={weatherZone.id} issuance={issuance} zone={weatherZone} periodKeys={shown.periodKeys} held={shown.held ?? false} />
-        ))}
+        {issuance.extendedOutlook && (
+          <CollapsibleCard
+            center_id={center_id}
+            identifier={'NWACWeatherExtendedSynopsis'}
+            marginTop={1}
+            borderRadius={0}
+            borderColor="white"
+            header={<Title3Black>Extended Synopsis</Title3Black>}
+            startsCollapsed={true}>
+            <HTML source={{html: issuance.extendedOutlook}} />
+          </CollapsibleCard>
+        )}
 
         {isWeatherStationQueryImcomplete ? (
           <Card borderRadius={0} borderColor="white" header={<Title3Black>Weather Data</Title3Black>}>
@@ -236,19 +249,6 @@ export const NWACWeatherTab: React.FC<NWACWeatherTabProps> = ({zone, center_id, 
           </Card>
         ) : (
           <ActionList pl={16} backgroundColor="white" header={<Title3Black>Weather Data</Title3Black>} actions={actionListData} />
-        )}
-
-        {issuance.extendedOutlook && (
-          <CollapsibleCard
-            center_id={center_id}
-            identifier={'NWACWeatherExtendedSynopsis'}
-            marginTop={1}
-            borderRadius={0}
-            borderColor="white"
-            header={<Title3Black>Extended Synopsis</Title3Black>}
-            startsCollapsed={true}>
-            <HTML source={{html: issuance.extendedOutlook}} />
-          </CollapsibleCard>
         )}
       </VStack>
     </ScrollView>
