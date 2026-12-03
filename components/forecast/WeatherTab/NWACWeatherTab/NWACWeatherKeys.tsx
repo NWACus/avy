@@ -62,8 +62,8 @@ const NWACSnowKey: React.FunctionComponent = () => (
 
 const NWACTemperatureKey: React.FunctionComponent = () => (
   <BodySm color="text.secondary">
-    {'Lo / '}
-    <BodySmBlack>Hi</BodySmBlack>
+    <BodySmBlack>High</BodySmBlack>
+    {' / Low'}
   </BodySm>
 );
 
@@ -77,7 +77,7 @@ const NWACFreezeLevelKey: React.FunctionComponent = () => (
         </HStack>
         <HStack space={4} alignItems="center">
           <View width={12} height={12} borderRadius={6} borderWidth={1} borderColor={colorLookup('text.secondary')} style={{borderStyle: 'dashed'}} />
-          <BodyXSm color="text.secondary">No icon: freezing level (no precipitation expected)</BodyXSm>
+          <BodyXSm color="text.secondary">No icon: freezing level</BodyXSm>
         </HStack>
       </HStack>
     }>

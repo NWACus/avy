@@ -352,9 +352,9 @@ const NWACTempValue: React.FunctionComponent<{cell: NWACWeatherTempCell | undefi
   }
   return (
     <BodySm>
-      <BodySm>{cell.low}°</BodySm>
-      <BodySm color="text.secondary"> / </BodySm>
       <BodySmBlack>{cell.high}°</BodySmBlack>
+      <BodySm color="text.secondary"> / </BodySm>
+      <BodySm>{cell.low}°</BodySm>
     </BodySm>
   );
 };
@@ -395,7 +395,7 @@ const NWACWindValue: React.FunctionComponent<{cell: NWACWeatherWindCell | undefi
       justifyContent="center"
       flexWrap="wrap"
       accessibilityLabel={`${cell.dir ?? ''} ${windRange(cell.speed)} miles per hour, ${windWording(cell.speed)}`}>
-      {bearing != null && <Ionicons name="arrow-up" size={14} color={colorLookup('primary')} style={{transform: [{rotate: `${bearing + 180}deg`}]}} />}
+      {bearing != null && <Ionicons name="navigate-outline" size={14} color={colorLookup('primary')} style={{transform: [{rotate: `${bearing + 180}deg`}]}} />}
       <BodySm>{cell.dir}</BodySm>
       <BodySmBlack>{windRange(cell.speed)}</BodySmBlack>
     </HStack>
