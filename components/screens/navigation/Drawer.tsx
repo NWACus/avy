@@ -113,14 +113,17 @@ const DrawerMenu: React.FunctionComponent<DrawerMenuProps> = ({navigation, avala
 
   const navigateToCenterSelection = useCallback(() => {
     navigation.navigate('MainStack', {screen: 'avalancheCenterSelector'});
+    navigation.closeDrawer();
   }, [navigation]);
 
   const navigateToAbout = useCallback(() => {
     navigation.navigate('MainStack', {screen: 'about'});
+    navigation.closeDrawer();
   }, [navigation]);
 
   const navigateToDeveloperMenu = useCallback(() => {
     navigation.navigate('MainStack', {screen: 'developerMenu', params: {staging: staging, setStaging: setStaging}});
+    navigation.closeDrawer();
   }, [navigation, staging, setStaging]);
 
   const openSponsorDrawer = useCallback(() => {
