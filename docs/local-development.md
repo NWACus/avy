@@ -56,12 +56,12 @@ Expo Go is a prebuilt binary with a fixed set of native modules. Avy needs modul
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | JS/TS code                                                                         | Nothing. Fast Refresh picks it up (`r` in Metro to reload). |
 | `.env` values                                                                      | Restart Metro with a clear cache: `npx expo start -c`       |
-| A package with native code, `app.json` plugins/permissions, or the Expo/RN version | `npx expo prebuild --clean` then `npx expo run:ios`         |
+| A package with native code, `app.json` plugins/permissions, or the Expo/RN version | `npx expo prebuild` then `npx expo run:ios`                 |
 
-If a build fails or the app crashes after pulling, a stale native project is the usual cause. Run `npx expo prebuild --clean` and rebuild.
+If a build fails or the app crashes after pulling, a stale native project is the usual cause. Run `npx expo prebuild` and rebuild. `npx expo prebuild` as of Expo 58 automatically deletes the pre-existing `ios/` and `android/` folders.
 
 ## Useful run options
 
 - `npx expo run:ios --device`: pick a simulator or a USB-connected device.
 - `npx expo run:ios --no-bundler`: build and install without starting Metro.
-- `npx expo prebuild --clean --platform android`: regenerate one platform only.
+- `npx expo prebuild --platform android`: regenerate one platform only.
