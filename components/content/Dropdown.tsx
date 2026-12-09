@@ -106,7 +106,7 @@ export const Dropdown: React.FC<DropdownProps> = ({label, children, panelWidth, 
   const width = panelWidth ?? Math.min(PREFERRED_PANEL_WIDTH, windowWidth - 2 * EDGE_MARGIN);
 
   const panelPosition = useMemo(() => {
-    const right = Math.max(EDGE_MARGIN, windowWidth - (anchor.x + anchor.width));
+    const right = Math.min(Math.max(EDGE_MARGIN, windowWidth - (anchor.x + anchor.width)), windowWidth - EDGE_MARGIN - width);
     const spaceBelow = windowHeight - EDGE_MARGIN - (anchor.y + anchor.height + PANEL_GAP);
     const spaceAbove = anchor.y - PANEL_GAP - EDGE_MARGIN;
     let resolved = placement;
@@ -118,7 +118,7 @@ export const Dropdown: React.FC<DropdownProps> = ({label, children, panelWidth, 
       }
     }
     return resolved === 'above' ? {right: right, bottom: windowHeight - anchor.y + PANEL_GAP} : {right: right, top: anchor.y + anchor.height + PANEL_GAP};
-  }, [anchor, placement, panelHeight, windowWidth, windowHeight]);
+  }, [anchor, placement, panelHeight, width, windowWidth, windowHeight]);
 
   // Hold the panel invisible for the frame it takes to measure so that an auto-flip never renders as a jump.
   const panelStyle = useMemo(() => [styles.panel, {opacity: placement === 'auto' && panelHeight === 0 ? 0 : 1}], [placement, panelHeight]);
@@ -149,7 +149,7 @@ export const Dropdown: React.FC<DropdownProps> = ({label, children, panelWidth, 
       <Modal visible={visible} transparent animationType="fade" onRequestClose={hide} onDismiss={runPendingAction}>
         <TouchableWithoutFeedback disabled={!visible} onPress={hide} rejectResponderTermination>
           <View style={StyleSheet.absoluteFill}>
-            <View position="absolute" borderRadius={PANEL_RADIUS} width={width} onLayout={onPanelLayout} style={panelStyle} {...panelPosition}>
+            <View position="absolute" bg="white" borderRadius={PANEL_RADIUS} width={width} onLayout={onPanelLayout} style={panelStyle} {...panelPosition}>
               <VStack bg="white" borderRadius={PANEL_RADIUS} overflow="hidden" pb={4}>
                 <DropdownContext.Provider value={context}>{children}</DropdownContext.Provider>
               </VStack>
