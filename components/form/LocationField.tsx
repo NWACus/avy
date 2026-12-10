@@ -40,7 +40,7 @@ export const LocationField = React.forwardRef<ViewInstance, LocationFieldProps>(
   }, [modalVisible, setModalVisible]);
 
   const toggleModalandClearLocation = useCallback(() => {
-    field.onChange(null);
+    field.onChange(undefined);
     setModalVisible(!modalVisible);
   }, [modalVisible, setModalVisible, field]);
 

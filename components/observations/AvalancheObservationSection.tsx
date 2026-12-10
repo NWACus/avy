@@ -10,7 +10,7 @@ import {useController} from 'react-hook-form';
 import {colorLookup, ThemeColorValue} from 'theme';
 import {AvalancheCenterID} from 'types/nationalAvalancheCenter';
 
-export const AvalancheObservationSection: React.FC<{center_id: AvalancheCenterID; disabled: boolean; busy: boolean}> = ({center_id, disabled, busy}) => {
+export const AvalancheObservationSection: React.FC<{center_id: AvalancheCenterID; disabled: boolean}> = ({center_id, disabled}) => {
   const [isAvyObsModalDislayed, setAvyObsModalDisplayed] = useState(false);
   const [editAvyObsIndex, setEditAvyObsIndex] = useState<number | null>(null);
   const {field} = useController<ObservationFormData, 'avalanches'>({name: 'avalanches', defaultValue: []});
@@ -90,7 +90,7 @@ export const AvalancheObservationSection: React.FC<{center_id: AvalancheCenterID
           ))}
         </VStack>
       )}
-      <AddAvalancheObsButton onPress={onToggleAvyObsModal} disabled={disabled} busy={busy} />
+      <AddAvalancheObsButton onPress={onToggleAvyObsModal} disabled={disabled} />
       <AvalancheObservationForm
         visible={isAvyObsModalDislayed}
         onSave={editAvyObsIndex == null ? onNewAvyObsSave : onEditAvyObsSave}
@@ -102,7 +102,7 @@ export const AvalancheObservationSection: React.FC<{center_id: AvalancheCenterID
   );
 };
 
-const AddAvalancheObsButton: React.FC<{onPress: () => void; disabled: boolean; busy: boolean}> = ({onPress, disabled, busy}) => {
+const AddAvalancheObsButton: React.FC<{onPress: () => void; disabled: boolean}> = ({onPress, disabled}) => {
   const renderChildren = useCallback(
     ({textColor}: {textColor: ThemeColorValue}) => (
       <HStack width={'100%'} justifyContent="space-between">
@@ -113,5 +113,5 @@ const AddAvalancheObsButton: React.FC<{onPress: () => void; disabled: boolean; b
     [],
   );
 
-  return <Button mt={8} buttonStyle="secondary" disabled={disabled} busy={busy} onPress={onPress} renderChildren={renderChildren} />;
+  return <Button mt={8} buttonStyle="secondary" disabled={disabled} onPress={onPress} renderChildren={renderChildren} />;
 };

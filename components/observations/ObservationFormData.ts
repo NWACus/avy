@@ -121,7 +121,7 @@ export const avalancheObservationFormSchema = z
     date_known: z.boolean().nullable().optional(),
     time: z.string().nullable().optional(),
     time_known: z.boolean().nullable().optional(),
-    location: z.string(),
+    location: z.string({required_error: required}).trim().min(1, required),
     location_point: locationPointSchema,
     number: z.string().regex(/^\d+$/, 'Number of avalanches must be a whole number.'),
     avalanche_type: z.nativeEnum(AvalancheType).or(z.string().length(0)).nullable().optional(), // Might need to be renamed to "problem type"
@@ -152,9 +152,9 @@ export const simpleObservationFormSchema = z
       collapsing_description: z.nativeEnum(InstabilityDistribution).optional(),
     }),
     avalanches: z.array(avalancheObservationFormSchema),
-    location_name: z.string({required_error: required}),
+    location_name: z.string({required_error: required}).trim().min(1, required),
     location_point: locationPointSchema,
-    name: z.string({required_error: required}),
+    name: z.string({required_error: required}).trim().min(1, required),
     status: z.enum(['draft', 'published']),
     phone: z
       .string()
@@ -162,7 +162,7 @@ export const simpleObservationFormSchema = z
       .optional(),
     show_name: z.boolean().optional(),
     observer_type: z.literal(PartnerType.Public),
-    observation_summary: z.string({required_error: required}),
+    observation_summary: z.string({required_error: required}).trim().min(1, required),
     photoUsage: z.nativeEnum(MediaUsage, {required_error: required}),
     private: z.boolean(),
     // Using `coerce` allows us to transparently round-trip a Date object to JSON and back
