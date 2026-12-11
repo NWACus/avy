@@ -16,7 +16,6 @@ import {ClientContext, ClientProps} from 'clientContext';
 import {Button} from 'components/content/Button';
 import {Card} from 'components/content/Card';
 import {QueryState, incompleteQueryState} from 'components/content/QueryState';
-import Toast from 'components/content/ToastRoot';
 import {HStack, VStack, View} from 'components/core';
 import {Conditional} from 'components/form/Conditional';
 import {AddImageFromPickerButton, AddImageFromPickerButtonComponent, ImageCaptionField, ImageCaptionFieldComponent} from 'components/form/ImageCaptionField';
@@ -25,6 +24,7 @@ import {QuickPickDateField} from 'components/form/QuickPickDateField';
 import {SelectField} from 'components/form/SelectField';
 import {SwitchField} from 'components/form/SwitchField';
 import {TextField, TextFieldComponent} from 'components/form/TextField';
+import {ObservationUploadStatus, ObservationUploadStatusModal} from 'components/modals/ObservationUploadStatusModal';
 import {AvalancheObservationSection} from 'components/observations/AvalancheObservationSection';
 import {ObservationFormData, defaultObservationFormData, simpleObservationFormSchema} from 'components/observations/ObservationFormData';
 import {UploaderState, getUploader} from 'components/observations/uploader/ObservationsUploader';
@@ -131,6 +131,14 @@ export const ObservationForm: React.FC<{
 
   const maxImageCount = 8;
 
+  const [uploadStatus, setUploadStatus] = useState<ObservationUploadStatus>(ObservationUploadStatus.Success);
+  const [isUploadStatusModalVisible, setUploadStatusModalVisible] = useState(false);
+  const showUploadStatusModal = useCallback((status: ObservationUploadStatus) => {
+    setUploadStatus(status);
+    setUploadStatusModalVisible(true);
+  }, []);
+  const closeUploadStatusModal = useCallback(() => setUploadStatusModalVisible(false), []);
+
   const mutation = useMutation<void, AxiosError, ObservationFormData>({
     mutationFn: async (observationFormData: ObservationFormData) => {
       logger.info({formValues: observationFormData}, 'submitting observation');
@@ -150,38 +158,20 @@ export const ObservationForm: React.FC<{
               lastObsStatus = 'success';
               resolve();
               getUploader().unsubscribeFromStateUpdates(listener);
-              Toast.show({
-                type: 'success',
-                text1: 'Thank you! Your observation has been submitted.',
-                position: 'bottom',
-              });
+              showUploadStatusModal(ObservationUploadStatus.Success);
             }
             return;
           }
           if (upload.status !== lastObsStatus) {
             if (!lastObsStatus) {
               if (uploaderState.networkStatus === 'offline') {
-                Toast.show({
-                  type: 'info',
-                  text1: 'You are currently offline. Your observation will automatically be submitted when you are back online.',
-                  position: 'bottom',
-                });
-              } else {
-                Toast.show({
-                  type: 'info',
-                  text1: 'Your observation has been captured, and is uploading now. Thank you!',
-                  position: 'bottom',
-                });
+                showUploadStatusModal(ObservationUploadStatus.Queued);
               }
             } else if (upload.status === 'error') {
               logger.debug('observation failed', {observationId});
               reject(new Error('Observation upload failed'));
               getUploader().unsubscribeFromStateUpdates(listener);
-              Toast.show({
-                type: 'error',
-                text1: `I'm sorry, there was an error uploading your observation. Please try again later.`,
-                position: 'bottom',
-              });
+              showUploadStatusModal(ObservationUploadStatus.Error);
             }
             lastObsStatus = upload.status;
           }
@@ -599,13 +589,8 @@ export const ObservationForm: React.FC<{
                 </Card>
 
                 <Button mx={16} mt={8} buttonStyle="primary" disabled={mutation.isSuccess || mutation.isLoading} busy={mutation.isLoading} onPress={onSubmitPress}>
-                  <BodySemibold>{mutation.isLoading ? 'Uploading observation' : 'Submit your observation'}</BodySemibold>
+                  <BodySemibold>{mutation.isLoading ? 'Uploading observation' : mutation.isSuccess ? 'Submitted Observation' : 'Submit your observation'}</BodySemibold>
                 </Button>
-                {mutation.isSuccess && (
-                  <VStack mx={16} mt={16} mb={32}>
-                    <Body>Thanks for your observation!</Body>
-                  </VStack>
-                )}
                 {mutation.isError && (
                   <VStack mx={16} mt={16} mb={32}>
                     <Body color={colorLookup('error.900')}>There was an error submitting your observation.</Body>
@@ -615,6 +600,7 @@ export const ObservationForm: React.FC<{
             </ScrollView>
           </VStack>
         </KeyboardAvoidingView>
+        <ObservationUploadStatusModal visible={isUploadStatusModalVisible} status={uploadStatus} onClose={closeUploadStatusModal} />
       </View>
     </FormProvider>
   );
