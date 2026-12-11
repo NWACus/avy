@@ -1,6 +1,7 @@
 import {Ionicons, IoniconsIconName} from '@react-native-vector-icons/ionicons/static';
 import React from 'react';
 import {ColorValue, GestureResponderEvent, Insets, StyleProp, StyleSheet, TextStyle, TouchableHighlight, View, ViewStyle} from 'react-native';
+import {colorLookup} from 'theme';
 
 export interface IconButtonProps {
   name: IoniconsIconName;
@@ -36,7 +37,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
   color = 'white',
   backgroundColor = 'transparent',
   borderRadius = 5,
-  underlayColor,
+  underlayColor = colorLookup('light.300'),
   disabled,
   hitSlop,
   style,
