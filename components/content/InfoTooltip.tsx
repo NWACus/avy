@@ -51,7 +51,6 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
 
   return (
     <>
-      {/* unfortunate ant misspelling: infocirlceo */}
       <IconButton name={outlineIcon} accessibilityLabel={title} color={colorLookup(color)} onPress={openModal} size={size} {...props} />
       {/* Pressing the Android back button dismisses the modal */}
       <Modal visible={showModal} transparent animationType="fade" onRequestClose={closeModal}>
