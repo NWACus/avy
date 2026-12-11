@@ -340,7 +340,14 @@ export const ObservationForm: React.FC<{
                 </Card>
                 <Card borderRadius={0} borderColor="white" header={<Title3Semibold>General information</Title3Semibold>}>
                   <VStack space={formFieldSpacing} mt={8}>
-                    <TextField name="name" label="Name" textInputProps={{placeholder: 'Jane Doe', textContentType: 'name'}} ref={fieldRefs.name} disabled={disableFormControls} />
+                    <TextField
+                      required
+                      name="name"
+                      label="Name"
+                      textInputProps={{placeholder: 'Jane Doe', textContentType: 'name'}}
+                      ref={fieldRefs.name}
+                      disabled={disableFormControls}
+                    />
                     <SwitchField
                       name="show_name"
                       label="Show name to public?"
@@ -351,6 +358,7 @@ export const ObservationForm: React.FC<{
                       disabled={disableFormControls}
                     />
                     <ObservationTextField
+                      required
                       name="email"
                       label="Email address"
                       comment="(never shared with the public)"
@@ -393,6 +401,7 @@ export const ObservationForm: React.FC<{
                     <SelectField
                       name="activity"
                       label="Activity"
+                      multiple
                       ref={fieldRefs.activity}
                       quickPickItems={[
                         {
@@ -429,8 +438,10 @@ export const ObservationForm: React.FC<{
                       ]}
                       prompt="Other"
                       disabled={disableFormControls}
+                      required
                     />
                     <ObservationTextField
+                      required
                       name="location_name"
                       label="Location"
                       ref={fieldRefs.location_name}
@@ -440,7 +451,7 @@ export const ObservationForm: React.FC<{
                       }}
                       disabled={disableFormControls}
                     />
-                    <LocationField name="location_point" label="Latitude/Longitude" center={center_id} ref={fieldRefs.location_point} disabled={disableFormControls} />
+                    <LocationField required name="location_point" label="Latitude/Longitude" center={center_id} ref={fieldRefs.location_point} disabled={disableFormControls} />
                   </VStack>
                 </Card>
                 <Card borderRadius={0} borderColor="white" header={<Title3Semibold>Signs of instability</Title3Semibold>}>
@@ -539,7 +550,7 @@ export const ObservationForm: React.FC<{
                 <Conditional name="instability.avalanches_observed" value={true}>
                   <Card borderRadius={0} borderColor="white" header={<Title3Semibold>Avalanches</Title3Semibold>}>
                     <VStack space={formFieldSpacing} mt={8}>
-                      <AvalancheObservationSection center_id={center_id} disabled={mutation.isSuccess || mutation.isLoading} busy={mutation.isLoading} />
+                      <AvalancheObservationSection center_id={center_id} disabled={mutation.isSuccess || mutation.isLoading} />
 
                       <ObservationTextField
                         name="avalanches_summary"
@@ -551,6 +562,7 @@ export const ObservationForm: React.FC<{
                         }}
                         pb={formFieldSpacing}
                         disabled={disableFormControls}
+                        required
                       />
                     </VStack>
                   </Card>
@@ -558,6 +570,7 @@ export const ObservationForm: React.FC<{
                 <Card borderRadius={0} borderColor="white" header={<Title3Semibold>Field Notes</Title3Semibold>}>
                   <VStack space={formFieldSpacing} mt={8}>
                     <ObservationTextField
+                      required
                       name="observation_summary"
                       label="What did you observe?"
                       ref={fieldRefs.observation_summary}

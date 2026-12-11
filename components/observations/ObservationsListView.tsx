@@ -312,7 +312,7 @@ export const ObservationsListView: React.FunctionComponent<ObservationsListViewP
   const renderSectionHeader = useCallback(
     ({section: {title}}: {section: {title: string}}) =>
       hasPendingObservations ? (
-        <View px={16} py={8}>
+        <View px={16} py={8} backgroundColor={colorLookup('primary.background')}>
           <BodySm>{title}</BodySm>
         </View>
       ) : null,
