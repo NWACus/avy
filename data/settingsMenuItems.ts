@@ -198,6 +198,7 @@ export const settingsMenuItems: Record<AvalancheCenterID, {title: string; url: s
       url: 'https://www.esavalanche.org/local-avalanche-course-providers/',
     },
   ],
+  EWYAIX: [],
   GNFAC: [
     {
       title: 'About GNFAC',
@@ -301,7 +302,6 @@ export const settingsMenuItems: Record<AvalancheCenterID, {title: string; url: s
   // The following are unsupported
   CAIC: [],
   SOAIX: [],
-  EWYAIX: [],
   EARAC: [],
   CAC: [],
   UAC: [],

@@ -15,6 +15,7 @@ export const nacAvalancheCenterDescriptions = (): {center: AvalancheCenterID; de
     {center: 'CNFAIC', description: 'Avalanche forecasts for the Chugach National Forest.'},
     {center: 'COAA', description: 'Avalanche forecasts for central Oregon.'},
     {center: 'ESAC', description: 'Avalanche forecasts for the Eastern Sierra region in California.'},
+    {center: 'EWYAIX', description: 'Avalanche forecasts for Eastern Wyoming.'},
     {center: 'FAC', description: 'Avalanche forecasts for Northwestern Montana.'},
     {center: 'GNFAC', description: 'Avalanche forecasts for Southwest Montana.'},
     {center: 'HAC', description: 'Avalanche forecasts for the Haines region in Alaska.'},
