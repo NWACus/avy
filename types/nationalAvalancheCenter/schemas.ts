@@ -7,6 +7,7 @@ export const avalancheCenterIDSchema = z.enum([
   'CNFAIC', // Chugach National Forest: AK
   'COAA', // Central Oregon: OR
   'ESAC', // Eastern Sierra: CA
+  'EWYAIX', // Eastern Wyoming
   'FAC', // Flathead: MT
   'GNFAC', // Gallatin: MT
   'HAC', // Haines: AK
@@ -27,7 +28,6 @@ export const avalancheCenterIDSchema = z.enum([
   'CAIC', // Colorado - Unsupported
   'UAC', // Utah - Unsupported
   'SOAIX', // Southern Oregon - Unsupported
-  'EWYAIX', // Eastern Wyoming - Unsupported
   'EARAC', // Eastern Alaska - Unsupported
   'CAC', // Cordova, Alaska - Unsupported
 ]);
@@ -37,7 +37,7 @@ export type AvalancheCenterID = z.infer<typeof avalancheCenterIDSchema>;
 // Avalanche Canada is not a NAC center, but its areas are rendered on the map alongside NAC zones
 export type MapCenterID = AvalancheCenterID | 'CAN';
 
-export type UnsupportedCenterID = Extract<MapCenterID, 'CAIC' | 'UAC' | 'SOAIX' | 'EWYAIX' | 'EARAC' | 'CAC' | 'NYSAC' | 'CAN'>;
+export type UnsupportedCenterID = Extract<MapCenterID, 'CAIC' | 'UAC' | 'SOAIX' | 'EARAC' | 'CAC' | 'NYSAC' | 'CAN'>;
 
 export const isNACCenter = (centerId: AvalancheCenterID): centerId is Exclude<AvalancheCenterID, UnsupportedCenterID> => {
   switch (centerId) {
@@ -48,6 +48,7 @@ export const isNACCenter = (centerId: AvalancheCenterID): centerId is Exclude<Av
     case 'CNFAIC':
     case 'COAA':
     case 'ESAC':
+    case 'EWYAIX':
     case 'FAC':
     case 'GNFAC':
     case 'HAC':
@@ -68,7 +69,6 @@ export const isNACCenter = (centerId: AvalancheCenterID): centerId is Exclude<Av
     case 'CAIC':
     case 'UAC':
     case 'SOAIX':
-    case 'EWYAIX':
     case 'EARAC':
     case 'CAC':
     case 'NYSAC':
@@ -108,7 +108,7 @@ export const AvalancheCenterWebsites: Record<AvalancheCenterID, string> = {
   ['CAIC']: 'https://avalanche.state.co.us/',
   ['UAC']: 'https://utahavalanchecenter.org/',
   ['SOAIX']: 'https://www.oregonsnow.org/observations/#/view/observations',
-  ['EWYAIX']: 'https://ewyoavalanche.org/#/view/observations',
+  ['EWYAIX']: 'https://ewyoavalanche.org/',
   ['EARAC']: 'https://alaskasnow.org/eastern-ak-range/',
   ['CAC']: 'https://alaskasnow.org/cordova/',
   ['NYSAC']: '',
@@ -118,7 +118,6 @@ export const UnsupportedCenterNames: Record<UnsupportedCenterID, string> = {
   ['CAIC']: 'The Colorado Avalanche Information Center',
   ['UAC']: 'The Utah Avalanche Center',
   ['SOAIX']: 'The Southern Oregon Avalanche Info Exchange',
-  ['EWYAIX']: 'The Eastern Wyoming Avalanche Info Exchange',
   ['EARAC']: 'The Eastern Alaska Range Avalanche Center',
   ['CAC']: 'The Cordova Avalanche Center',
   ['NYSAC']: 'The New York State Avalanche Center',
@@ -254,6 +253,7 @@ export enum AvalancheCenterType {
   State = 'state',
   USFS = 'usfs',
   Volunteer = 'volunteer',
+  Other = 'other',
 }
 
 export enum Units {
@@ -519,14 +519,16 @@ export const avalancheCenterConfigurationSchema = z.object({
   expires_time: z
     .number()
     .nullable()
-    .transform(n => n ?? 0),
+    .transform(n => n ?? 0)
+    .optional(),
   published_time: z
     .number()
     .nullable()
-    .transform(n => n ?? 0),
-  blog: z.boolean(),
-  blog_title: z.string(),
-  weather_table: z.array(avalancheCenterWeatherConfigurationSchema),
+    .transform(n => n ?? 0)
+    .optional(),
+  blog: z.boolean().optional(),
+  blog_title: z.string().optional(),
+  weather_table: z.array(avalancheCenterWeatherConfigurationSchema).optional(),
   zone_order: z.array(z.number()).optional(),
 });
 

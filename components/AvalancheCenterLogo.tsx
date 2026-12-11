@@ -31,6 +31,7 @@ export const AvalancheCenterLogo: React.FunctionComponent<AvalancheCenterLogoPro
     ['CNFAIC']: resolveAssetSource(require('../assets/logos/CNFAIC.png')),
     ['COAA']: resolveAssetSource(require('../assets/logos/COAA.png')),
     ['ESAC']: resolveAssetSource(require('../assets/logos/ESAC.png')),
+    ['EWYAIX']: resolveAssetSource(require('../assets/logos/EWYAIX.png')),
     ['FAC']: resolveAssetSource(require('../assets/logos/FAC.png')),
     ['HAC']: resolveAssetSource(require('../assets/logos/HAC.png')),
     ['HPAC']: resolveAssetSource(require('../assets/logos/HPAC.png')),
@@ -51,7 +52,6 @@ export const AvalancheCenterLogo: React.FunctionComponent<AvalancheCenterLogoPro
     ['CAIC']: resolveAssetSource(require('../assets/logos/CAIC.png')),
     ['UAC']: resolveAssetSource(require('../assets/logos/WCMAC.png')),
     ['SOAIX']: resolveAssetSource(require('../assets/logos/WCMAC.png')),
-    ['EWYAIX']: resolveAssetSource(require('../assets/logos/WCMAC.png')),
     ['EARAC']: resolveAssetSource(require('../assets/logos/WCMAC.png')),
     ['CAC']: resolveAssetSource(require('../assets/logos/WCMAC.png')),
     ['NYSAC']: resolveAssetSource(require('../assets/logos/WCMAC.png')),
@@ -83,6 +83,9 @@ export const AvalancheCenterLogo: React.FunctionComponent<AvalancheCenterLogoPro
       return <Image style={s} source={{uri: uri}} />;
     },
     ['ESAC']: (s: ImageStyle) => {
+      return <Image style={s} source={{uri: uri}} />;
+    },
+    ['EWYAIX']: (s: ImageStyle) => {
       return <Image style={s} source={{uri: uri}} />;
     },
     ['FAC']: (s: ImageStyle) => {
@@ -142,9 +145,6 @@ export const AvalancheCenterLogo: React.FunctionComponent<AvalancheCenterLogoPro
     ['SOAIX']: (s: ImageStyle) => {
       return <Image style={s} source={{uri: uri}} />;
     },
-    ['EWYAIX']: (s: ImageStyle) => {
-      return <Image style={s} source={{uri: uri}} />;
-    },
     ['EARAC']: (s: ImageStyle) => {
       return <Image style={s} source={{uri: uri}} />;
     },
@@ -179,6 +179,8 @@ export const preloadAvalancheCenterLogo = async (queryClient: QueryClient, logge
       return ImageCache.prefetch(queryClient, logger, resolveAssetSource(require('../assets/logos/COAA.png')).uri);
     case 'ESAC':
       return ImageCache.prefetch(queryClient, logger, resolveAssetSource(require('../assets/logos/ESAC.png')).uri);
+    case 'EWYAIX':
+      return ImageCache.prefetch(queryClient, logger, resolveAssetSource(require('../assets/logos/EWYAIX.png')).uri);
     case 'FAC':
       return ImageCache.prefetch(queryClient, logger, resolveAssetSource(require('../assets/logos/FAC.png')).uri);
     case 'GNFAC':
@@ -217,8 +219,6 @@ export const preloadAvalancheCenterLogo = async (queryClient: QueryClient, logge
     case 'UAC':
       return ImageCache.prefetch(queryClient, logger, resolveAssetSource(require('../assets/logos/WCMAC.png')).uri);
     case 'SOAIX':
-      return ImageCache.prefetch(queryClient, logger, resolveAssetSource(require('../assets/logos/WCMAC.png')).uri);
-    case 'EWYAIX':
       return ImageCache.prefetch(queryClient, logger, resolveAssetSource(require('../assets/logos/WCMAC.png')).uri);
     case 'EARAC':
       return ImageCache.prefetch(queryClient, logger, resolveAssetSource(require('../assets/logos/WCMAC.png')).uri);
