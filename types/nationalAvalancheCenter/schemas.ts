@@ -251,6 +251,7 @@ export enum MediaUsage {
 export enum AvalancheCenterType {
   Nonprofit = 'nonprofit',
   State = 'state',
+  City = 'city',
   USFS = 'usfs',
   Volunteer = 'volunteer',
   Other = 'other',
@@ -519,13 +520,11 @@ export const avalancheCenterConfigurationSchema = z.object({
   expires_time: z
     .number()
     .nullable()
-    .transform(n => n ?? 0)
-    .optional(),
+    .transform(n => n ?? 0),
   published_time: z
     .number()
     .nullable()
-    .transform(n => n ?? 0)
-    .optional(),
+    .transform(n => n ?? 0),
   blog: z.boolean().optional(),
   blog_title: z.string().optional(),
   weather_table: z.array(avalancheCenterWeatherConfigurationSchema).optional(),
