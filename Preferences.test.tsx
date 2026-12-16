@@ -1,13 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Sentry from '@sentry/react-native';
 import {renderHook} from '@testing-library/react-hooks';
 import {waitFor} from '@testing-library/react-native';
 
-import {PREFERENCES_KEY} from 'data/asyncStorageKeys';
-import {PreferencesProvider, resetPreferencesForTests, usePreferences} from 'Preferences';
+import {PREFERENCES_KEY, PREFERENCES_USER_ID_MARKER_KEY} from 'data/asyncStorageKeys';
+import {Preferences, PreferencesProvider, resetPreferencesForTests, usePreferences} from 'Preferences';
 
 // Mock out AsyncStorage for tests
 // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-require-imports
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+jest.mock('@sentry/react-native', () => ({captureException: jest.fn(), captureMessage: jest.fn()}));
 
 describe('Preferences', () => {
   beforeEach(() => {
@@ -30,16 +32,101 @@ describe('Preferences', () => {
     });
   });
 
+  it('never overwrites stored preferences before they have loaded', async () => {
+    const storedPreferences = {center: 'BAC', hasSeenCenterPicker: true, hasSeenFRE: true, mixpanelUserId: '00000000-0000-0000-0000-000000000000'};
+    await AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify(storedPreferences));
+    jest.mocked(AsyncStorage.setItem).mockClear();
+
+    renderHook(() => usePreferences(), {wrapper: PreferencesProvider});
+    await waitFor(() => {
+      expect(AsyncStorage.setItem).toHaveBeenCalledWith(PREFERENCES_KEY, expect.any(String));
+    });
+
+    const writtenPreferences = jest
+      .mocked(AsyncStorage.setItem)
+      .mock.calls.filter(([key]) => key === PREFERENCES_KEY)
+      .map(([, value]) => JSON.parse(value) as Preferences);
+    writtenPreferences.forEach(written => expect(written).toMatchObject(storedPreferences));
+  });
+
   it('falls back to defaults if preferences cannot be parsed', async () => {
     // Trash the stored preferences
     await AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify({foo: 'bar'}));
+    jest.mocked(AsyncStorage.setItem).mockClear();
 
     // Render the hook to load the preferences
     const {result} = renderHook(() => usePreferences(), {wrapper: PreferencesProvider});
     // We see NWAC as expected, since the preferences could not be parsed
     expect(result.current.preferences.center).toEqual('NWAC');
     // We also should see that the preferences have been reset in storage
-    expect(AsyncStorage.setItem).toHaveBeenLastCalledWith(PREFERENCES_KEY, expect.stringContaining('"center":"NWAC"'));
+    await waitFor(() => {
+      expect(AsyncStorage.setItem).toHaveBeenCalledWith(PREFERENCES_KEY, expect.stringContaining('"center":"NWAC"'));
+    });
+  });
+
+  describe('reset detection', () => {
+    beforeEach(() => {
+      jest.mocked(Sentry.captureMessage).mockClear();
+    });
+
+    const userId = '00000000-0000-0000-0000-000000000000';
+
+    it('marks the user id once preferences are loaded', async () => {
+      await AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify({center: 'BAC', mixpanelUserId: userId}));
+      renderHook(() => usePreferences(), {wrapper: PreferencesProvider});
+
+      await waitFor(async () => {
+        expect(await AsyncStorage.getItem(PREFERENCES_USER_ID_MARKER_KEY)).toEqual(userId);
+      });
+    });
+
+    it('reports a reset caused by defaults being written before load', async () => {
+      await AsyncStorage.setItem(PREFERENCES_USER_ID_MARKER_KEY, userId);
+      await AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify({center: 'NWAC', hasSeenCenterPicker: false}));
+      const {result} = renderHook(() => usePreferences(), {wrapper: PreferencesProvider});
+
+      await waitFor(() => {
+        expect(result.current.preferencesLoaded).toBe(true);
+        expect(Sentry.captureMessage).toHaveBeenCalledWith(
+          'Preferences reset detected',
+          expect.objectContaining({tags: {preferences_reset_signature: 'defaults_written_before_load'}}),
+        );
+      });
+    });
+
+    it('reports a reset caused by the preferences key being missing', async () => {
+      await AsyncStorage.setItem(PREFERENCES_USER_ID_MARKER_KEY, userId);
+      await AsyncStorage.removeItem(PREFERENCES_KEY);
+      const {result} = renderHook(() => usePreferences(), {wrapper: PreferencesProvider});
+
+      await waitFor(() => {
+        expect(result.current.preferencesLoaded).toBe(true);
+        expect(Sentry.captureMessage).toHaveBeenCalledWith('Preferences reset detected', expect.objectContaining({tags: {preferences_reset_signature: 'key_missing'}}));
+      });
+    });
+
+    it('does not report a reset when the stored user id matches the marker', async () => {
+      await AsyncStorage.setItem(PREFERENCES_USER_ID_MARKER_KEY, userId);
+      await AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify({center: 'BAC', mixpanelUserId: userId}));
+      const {result} = renderHook(() => usePreferences(), {wrapper: PreferencesProvider});
+
+      await waitFor(async () => {
+        expect(result.current.preferencesLoaded).toBe(true);
+        expect(await AsyncStorage.getItem(PREFERENCES_USER_ID_MARKER_KEY)).toEqual(userId);
+      });
+      expect(Sentry.captureMessage).not.toHaveBeenCalled();
+    });
+
+    it('does not report a reset on first launch', async () => {
+      await AsyncStorage.removeItem(PREFERENCES_KEY);
+      const {result} = renderHook(() => usePreferences(), {wrapper: PreferencesProvider});
+
+      await waitFor(async () => {
+        expect(result.current.preferencesLoaded).toBe(true);
+        expect(await AsyncStorage.getItem(PREFERENCES_USER_ID_MARKER_KEY)).toEqual(result.current.preferences.mixpanelUserId);
+      });
+      expect(Sentry.captureMessage).not.toHaveBeenCalled();
+    });
   });
 
   describe('mixpanelUserId', () => {
