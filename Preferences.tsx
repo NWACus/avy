@@ -47,12 +47,12 @@ interface PreferencesProviderProps {
 interface StoredPreferencesLoadResult {
   storedPreferences: Partial<Preferences>;
   rawStoredPreferences: string | null;
-  loadFailed: boolean;
+  parseFailed: boolean;
 }
 
-const preferencesResetSignature = ({storedPreferences, rawStoredPreferences, loadFailed}: StoredPreferencesLoadResult): string => {
-  if (loadFailed) {
-    return 'load_failed';
+const preferencesResetSignature = ({storedPreferences, rawStoredPreferences, parseFailed}: StoredPreferencesLoadResult): string => {
+  if (parseFailed) {
+    return 'parse_failed';
   }
   if (rawStoredPreferences === null) {
     return 'key_missing';
@@ -83,20 +83,26 @@ const reportPreferencesResetIfUserIdChanged = async (loadResult: StoredPreferenc
 export const PreferencesProvider: React.FC<PreferencesProviderProps> = ({children}) => {
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const [preferencesReadFailed, setPreferencesReadFailed] = useState(false);
 
   useAsyncEffect(async () => {
-    let storedPreferences: Partial<Preferences> = {};
-    let rawStoredPreferences: string | null = null;
-    let loadFailed = false;
+    let rawStoredPreferences: string | null;
     try {
       rawStoredPreferences = await AsyncStorage.getItem(PREFERENCES_KEY);
+    } catch (error) {
+      Sentry.captureException(error);
+      setPartialPreferences({mixpanelUserId: uuid.v4()});
+      setPreferencesReadFailed(true);
+      setPreferencesLoaded(true);
+      return;
+    }
+    let storedPreferences: Partial<Preferences> = {};
+    let parseFailed = false;
+    try {
       storedPreferences = preferencesSchema.parse(JSON.parse(rawStoredPreferences ?? '{}'));
-    } catch (e) {
-      loadFailed = true;
-      // Error parsing preferences, ignore as we'll fall back to defaults
-      await AsyncStorage.removeItem(PREFERENCES_KEY);
-      // But do log it to Sentry as it shouldn't happen
-      Sentry.captureException(e);
+    } catch (error) {
+      parseFailed = true;
+      Sentry.captureException(error);
     }
     setPartialPreferences(
       merge(
@@ -110,20 +116,20 @@ export const PreferencesProvider: React.FC<PreferencesProviderProps> = ({childre
       ),
     );
     setPreferencesLoaded(true);
-    void reportPreferencesResetIfUserIdChanged({storedPreferences, rawStoredPreferences, loadFailed});
+    void reportPreferencesResetIfUserIdChanged({storedPreferences, rawStoredPreferences, parseFailed});
   }, []);
 
   useEffect(() => {
-    if (preferencesLoaded) {
+    if (preferencesLoaded && !preferencesReadFailed) {
       void AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
     }
-  }, [preferencesLoaded, preferences]);
+  }, [preferencesLoaded, preferencesReadFailed, preferences]);
 
   useEffect(() => {
-    if (preferencesLoaded && preferences.mixpanelUserId) {
+    if (preferencesLoaded && !preferencesReadFailed && preferences.mixpanelUserId) {
       void AsyncStorage.setItem(PREFERENCES_USER_ID_MARKER_KEY, preferences.mixpanelUserId);
     }
-  }, [preferencesLoaded, preferences.mixpanelUserId]);
+  }, [preferencesLoaded, preferencesReadFailed, preferences.mixpanelUserId]);
 
   const setPartialPreferences = useCallback(
     (newPreferences: Partial<Preferences>) => {

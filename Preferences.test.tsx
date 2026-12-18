@@ -64,6 +64,30 @@ describe('Preferences', () => {
     });
   });
 
+  it('keeps stored preferences intact if they cannot be read', async () => {
+    const storedPreferences = JSON.stringify({center: 'BAC', hasSeenCenterPicker: true, mixpanelUserId: '00000000-0000-0000-0000-000000000000'});
+    await AsyncStorage.setItem(PREFERENCES_KEY, storedPreferences);
+    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('Failed to read storage file.'));
+    jest.mocked(AsyncStorage.setItem).mockClear();
+    jest.mocked(AsyncStorage.removeItem).mockClear();
+
+    const {result} = renderHook(() => usePreferences(), {wrapper: PreferencesProvider});
+    await waitFor(() => {
+      expect(result.current.preferencesLoaded).toBe(true);
+    });
+    expect(result.current.preferences.center).toEqual('NWAC');
+    expect(result.current.preferences.mixpanelUserId).toMatch(/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/);
+
+    result.current.setPreferences({center: 'SNFAC'});
+    await waitFor(() => {
+      expect(result.current.preferences.center).toEqual('SNFAC');
+    });
+
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+    expect(AsyncStorage.removeItem).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem(PREFERENCES_KEY)).toEqual(storedPreferences);
+  });
+
   describe('reset detection', () => {
     beforeEach(() => {
       jest.mocked(Sentry.captureMessage).mockClear();
