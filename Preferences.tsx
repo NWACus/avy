@@ -9,7 +9,7 @@ import uuid from 'react-native-uuid';
 import {useAsyncEffect} from 'use-async-effect';
 import {z} from 'zod';
 
-import {PREFERENCES_KEY} from 'data/asyncStorageKeys';
+import {PREFERENCES_KEY, PREFERENCES_USER_ID_MARKER_KEY} from 'data/asyncStorageKeys';
 import {avalancheCenterIDSchema} from 'types/nationalAvalancheCenter';
 
 const preferencesSchema = z.object({
@@ -44,19 +44,65 @@ interface PreferencesProviderProps {
   children?: ReactNode;
 }
 
+interface StoredPreferencesLoadResult {
+  storedPreferences: Partial<Preferences>;
+  rawStoredPreferences: string | null;
+  parseFailed: boolean;
+}
+
+const preferencesResetSignature = ({storedPreferences, rawStoredPreferences, parseFailed}: StoredPreferencesLoadResult): string => {
+  if (parseFailed) {
+    return 'parse_failed';
+  }
+  if (rawStoredPreferences === null) {
+    return 'key_missing';
+  }
+  if (storedPreferences.mixpanelUserId === undefined) {
+    return 'defaults_written_before_load';
+  }
+  return 'other';
+};
+
+const reportPreferencesResetIfUserIdChanged = async (loadResult: StoredPreferencesLoadResult) => {
+  let markedUserId: string | null;
+  try {
+    markedUserId = await AsyncStorage.getItem(PREFERENCES_USER_ID_MARKER_KEY);
+  } catch {
+    return;
+  }
+  if (markedUserId === null || markedUserId === loadResult.storedPreferences.mixpanelUserId) {
+    return;
+  }
+  Sentry.captureMessage('Preferences reset detected', {
+    level: 'warning',
+    tags: {preferences_reset_signature: preferencesResetSignature(loadResult)},
+    extra: {storedPreferences: loadResult.storedPreferences},
+  });
+};
+
 export const PreferencesProvider: React.FC<PreferencesProviderProps> = ({children}) => {
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
+  const [preferencesReadFailed, setPreferencesReadFailed] = useState(false);
 
   useAsyncEffect(async () => {
-    let storedPreferences = {};
+    let rawStoredPreferences: string | null;
     try {
-      storedPreferences = preferencesSchema.parse(JSON.parse((await AsyncStorage.getItem(PREFERENCES_KEY)) ?? '{}'));
-    } catch (e) {
-      // Error parsing preferences, ignore as we'll fall back to defaults
-      await AsyncStorage.removeItem(PREFERENCES_KEY);
-      // But do log it to Sentry as it shouldn't happen
-      Sentry.captureException(e);
+      rawStoredPreferences = await AsyncStorage.getItem(PREFERENCES_KEY);
+    } catch (error) {
+      Sentry.captureException(error);
+      setPartialPreferences({mixpanelUserId: uuid.v4()});
+      setPreferencesReadFailed(true);
+      setPreferencesLoaded(true);
+      return;
+    }
+    let storedPreferences: Partial<Preferences> = {};
+    let parseFailed = false;
+    try {
+      storedPreferences = preferencesSchema.parse(JSON.parse(rawStoredPreferences ?? '{}'));
+    } catch (error) {
+      parseFailed = true;
+      Sentry.captureException(error);
     }
     setPartialPreferences(
       merge(
@@ -70,11 +116,20 @@ export const PreferencesProvider: React.FC<PreferencesProviderProps> = ({childre
       ),
     );
     setPreferencesLoaded(true);
+    void reportPreferencesResetIfUserIdChanged({storedPreferences, rawStoredPreferences, parseFailed});
   }, []);
 
   useEffect(() => {
-    void AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
-  }, [preferences]);
+    if (preferencesLoaded && !preferencesReadFailed) {
+      void AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+    }
+  }, [preferencesLoaded, preferencesReadFailed, preferences]);
+
+  useEffect(() => {
+    if (preferencesLoaded && !preferencesReadFailed && preferences.mixpanelUserId) {
+      void AsyncStorage.setItem(PREFERENCES_USER_ID_MARKER_KEY, preferences.mixpanelUserId);
+    }
+  }, [preferencesLoaded, preferencesReadFailed, preferences.mixpanelUserId]);
 
   const setPartialPreferences = useCallback(
     (newPreferences: Partial<Preferences>) => {
@@ -95,4 +150,5 @@ export const usePreferences = () => useContext(PreferencesContext);
 
 export const resetPreferencesForTests = async () => {
   await AsyncStorage.setItem(PREFERENCES_KEY, JSON.stringify(defaultPreferences));
+  await AsyncStorage.removeItem(PREFERENCES_USER_ID_MARKER_KEY);
 };
