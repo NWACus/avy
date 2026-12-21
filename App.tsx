@@ -61,6 +61,7 @@ import {filterLoggedData} from 'logging/filterLoggedData';
 import {PostHogProvider} from 'posthog-react-native';
 import {startupUpdateCheck, UpdateStatus} from 'Updates';
 import {NAC_API_V3_FLAG_KEY} from 'utils/nationalAvalancheCenterApi';
+import {normalizeObservationPath} from 'utils/normalizeObservationPath';
 import {ZodError} from 'zod';
 
 logger.info('App starting.');
@@ -524,8 +525,8 @@ const BaseApp: React.FunctionComponent<{
           }
         | undefined,
     ) => {
-      // Replace alternate observations path
-      let newPath = path.replace('observations/#/observation', 'observations/#/view/observations');
+      // Replace alternate observations paths
+      let newPath = normalizeObservationPath(path);
 
       // Setup share URL for back controls
       if (initialUrlRef.current) {
