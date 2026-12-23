@@ -48,7 +48,7 @@ export const defaultAvalancheObservationFormData = (): Partial<AvalancheObservat
   date_known: false,
   time: '',
   time_known: false,
-  location: '',
+  location_name: '',
   comments: '',
   number: '1',
   images: [],
@@ -121,7 +121,7 @@ export const avalancheObservationFormSchema = z
     date_known: z.boolean().nullable().optional(),
     time: z.string().nullable().optional(),
     time_known: z.boolean().nullable().optional(),
-    location: z.string({required_error: required}).trim().min(1, required),
+    location_name: z.string({required_error: required}).trim().min(1, required),
     location_point: locationPointSchema,
     number: z.string().regex(/^\d+$/, 'Number of avalanches must be a whole number.'),
     avalanche_type: z.nativeEnum(AvalancheType).or(z.string().length(0)).nullable().optional(), // Might need to be renamed to "problem type"

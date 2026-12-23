@@ -80,7 +80,7 @@ export const AvalancheObservationSection: React.FC<{center_id: AvalancheCenterID
               noDivider
               onDeletePress={handleDeleteItem(index)}
               onEditPress={handleEditItem(index)}
-              header={<BodySemibold>{avalanche.location}</BodySemibold>}>
+              header={<BodySemibold>{avalanche.location_name}</BodySemibold>}>
               <HStack space={8}>
                 <Body>{avalanche.date.toDateString()}</Body>
                 <Body>{`D${avalanche.d_size}`}</Body>
