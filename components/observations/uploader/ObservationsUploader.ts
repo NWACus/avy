@@ -190,7 +190,7 @@ export class ObservationUploader {
 
       observationFormData.avalanches.forEach((avalanche, index) => {
         avalanche.images?.forEach(({image, caption}) => {
-          this.addImageTask(tasks, image, caption, apiPrefix, center_id, avalanche.location, observationTaskId, photoUsage, name, index);
+          this.addImageTask(tasks, image, caption, apiPrefix, center_id, avalanche.location_name, observationTaskId, photoUsage, name, index);
         });
       });
 

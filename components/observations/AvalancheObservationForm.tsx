@@ -134,7 +134,7 @@ export const AvalancheObservationForm: React.FC<{
                       <Title3Semibold>Details</Title3Semibold>
                       <Divider />
                       <AvalancheObservationTextField
-                        name="location"
+                        name="location_name"
                         label="Location"
                         textInputProps={{
                           placeholder: 'Describe the location of the avalanche.',
