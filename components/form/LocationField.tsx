@@ -2,7 +2,7 @@ import {Ionicons} from '@react-native-vector-icons/ionicons/static';
 import {Camera, CameraStop} from '@rnmapbox/maps';
 import {IconButton} from 'components/content/IconButton';
 import {QueryState, incompleteQueryState} from 'components/content/QueryState';
-import {WarningToast} from 'components/content/ToastViews';
+import {ErrorToast, WarningToast} from 'components/content/ToastViews';
 import {Center, HStack, VStack, View} from 'components/core';
 import {FieldLabel} from 'components/form/FieldLabel';
 import {KeysMatching} from 'components/form/TextField';
@@ -36,7 +36,7 @@ const locationPointToPosition = (locationPoint: LocationPoint) => [locationPoint
 const LAST_KNOWN_LOCATION_MAX_AGE_MS = 60 * 1000;
 const PIN_ACCURACY_THRESHOLD_METERS = 100;
 const INITIAL_LOCATION_ZOOM_LEVEL = 6.5;
-const FETCHED_LOACTION_ZOOM_LEVEL = 10;
+const FETCHED_LOCATION_ZOOM_LEVEL = 10;
 const TOAST_VISIBILITY_TIME_MS = 6000;
 const TOAST_FADE_DURATION_MS = 200;
 
@@ -102,6 +102,11 @@ interface LocationMapProps {
   onSelect: (location: LocationPoint) => void;
 }
 
+interface LocationToast {
+  type: 'error' | 'warning';
+  message: string;
+}
+
 const LocationMap: React.FunctionComponent<LocationMapProps> = ({center, modalVisible, initialLocation, onClose, onSelect}) => {
   const mapLayerResult = useAllMapLayers('latest');
   const mapLayer = mapLayerResult.data;
@@ -109,7 +114,7 @@ const LocationMap: React.FunctionComponent<LocationMapProps> = ({center, modalVi
   const [selectedLocation, setSelectedLocation] = useState<LocationPoint | undefined>(initialLocation);
   const [mapReady, setMapReady] = useState<boolean>(false);
   const [isFetchingLocation, setIsFetchingLocation] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string | undefined>(undefined);
+  const [toast, setToast] = useState<LocationToast | undefined>(undefined);
   const isLocationRequestActiveRef = useRef<boolean>(false);
   const mapCameraRef = useRef<Camera>(null);
   const insets = useSafeAreaInsets();
@@ -131,15 +136,15 @@ const LocationMap: React.FunctionComponent<LocationMapProps> = ({center, modalVi
 
   useEffect(() => endLocationRequest, [endLocationRequest]);
 
-  const hideToast = useCallback(() => setToastMessage(undefined), [setToastMessage]);
+  const hideToast = useCallback(() => setToast(undefined), [setToast]);
 
   useEffect(() => {
-    if (!toastMessage) {
+    if (!toast) {
       return;
     }
     const hideTimer = setTimeout(hideToast, TOAST_VISIBILITY_TIME_MS);
     return () => clearTimeout(hideTimer);
-  }, [toastMessage, hideToast]);
+  }, [toast, hideToast]);
 
   const onMapPress = useCallback(
     (feature: GeoJSON.Feature) => {
@@ -171,17 +176,17 @@ const LocationMap: React.FunctionComponent<LocationMapProps> = ({center, modalVi
         const isPrecise = location.accuracyInMeters !== null && location.accuracyInMeters <= PIN_ACCURACY_THRESHOLD_METERS;
         mapCameraRef.current?.setCamera({
           centerCoordinate: location.position,
-          zoomLevel: FETCHED_LOACTION_ZOOM_LEVEL,
+          zoomLevel: FETCHED_LOCATION_ZOOM_LEVEL,
           heading: 0,
         });
         setSelectedLocation(positionToLocationPoint(location.position));
         if (!isPrecise) {
-          setToastMessage('Unable to fetch your location accurately. Please adjust the pin location by tapping on the map');
+          setToast({type: 'warning', message: 'Unable to fetch your location accurately. Please adjust the pin location by tapping on the map'});
         }
       } catch (error) {
         logger.warn({error}, "Failed to fetch the user's location");
         if (isLocationRequestActiveRef.current) {
-          setToastMessage('Unable to fetch your location. Please select a location by tapping on the map');
+          setToast({type: 'error', message: 'Unable to fetch your location. Please select a location by tapping on the map'});
         }
       } finally {
         endLocationRequest();
@@ -189,7 +194,7 @@ const LocationMap: React.FunctionComponent<LocationMapProps> = ({center, modalVi
     }
 
     void selectUserLocation();
-  }, [endLocationRequest, hideToast, setSelectedLocation, setToastMessage]);
+  }, [endLocationRequest, hideToast, setSelectedLocation, setToast]);
 
   useEffect(() => {
     if (!mapReady && (initialLocation || !mapLayerResult.isInitialLoading)) {
@@ -279,13 +284,13 @@ const LocationMap: React.FunctionComponent<LocationMapProps> = ({center, modalVi
                   {selectedLocation && <AnimatedMapMarker id="obs-location-marker" coordinate={locationPointToPosition(selectedLocation)} />}
                 </ZoneMap>
               )}
-              {toastMessage && (
+              {toast && (
                 <Animated.View
                   pointerEvents="box-none"
                   entering={SlideInDown.duration(TOAST_FADE_DURATION_MS)}
                   exiting={SlideOutDown.duration(TOAST_FADE_DURATION_MS)}
                   style={{position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 40, alignItems: 'center'}}>
-                  <WarningToast content={toastMessage} onPress={hideToast} />
+                  {toast.type === 'error' ? <ErrorToast content={toast.message} onPress={hideToast} /> : <WarningToast content={toast.message} onPress={hideToast} />}
                 </Animated.View>
               )}
             </Center>
