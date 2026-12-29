@@ -153,8 +153,22 @@ describe('filtersForConfig', () => {
     expect(filters.map(({type, removeFilter}) => [type, removeFilter !== undefined])).toEqual([['zone', false]]);
   });
 
-  it('does not treat the sort order as a filter', () => {
-    expect(filtersForConfig(FORECAST_ZONES, createDefaultFilterConfig({sortBy: 'createdAt'}), undefined, ALTERNATE_ZONES)).toEqual([]);
+  it('does not emit a pill for the default sort', () => {
+    expect(filtersForConfig(FORECAST_ZONES, createDefaultFilterConfig(undefined), undefined, ALTERNATE_ZONES)).toEqual([]);
+  });
+
+  it('emits a pill for the submission date sort that restores the default sort when removed', () => {
+    const config = createDefaultFilterConfig({sortBy: 'createdAt', zones: ['Galena Summit']});
+    const filters = filtersForConfig(FORECAST_ZONES, config, undefined, ALTERNATE_ZONES);
+    expect(filters.map(({type, label}) => ({type, label}))).toEqual([
+      {type: 'sort', label: 'Sort By: Submission Date'},
+      {type: 'zone', label: 'Galena Summit'},
+    ]);
+    expect(filters[0].removeFilter?.(config)).toEqual({...config, sortBy: 'startDate'});
+  });
+
+  it('does not hide any observations when sorting by submission date', () => {
+    expect(matchingIds({sortBy: 'createdAt'})).toEqual(matchingIds({}));
   });
 });
 

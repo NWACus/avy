@@ -117,7 +117,7 @@ const matchesAvalanches = (avalanches: avalancheInstability[], observation: Obse
 type FilterGroup = 'none' | 'location';
 
 export interface FilterListItem {
-  type: 'date' | 'zone' | 'observer' | 'instability' | 'avalanche' | 'otherRegions';
+  type: 'date' | 'sort' | 'zone' | 'observer' | 'instability' | 'avalanche' | 'otherRegions';
   group: FilterGroup;
   filter: FilterFunction;
   label: string;
@@ -158,6 +158,16 @@ export const filtersForConfig = (
       filter: matchesDates(config.dates),
       label: dateLabelForFilterConfig(config.dates),
       removeFilter: (config: ObservationFilterConfig) => ({...config, dates: null}),
+    });
+  }
+
+  if (config.sortBy === 'createdAt') {
+    filterFuncs.push({
+      type: 'sort',
+      group: 'none',
+      filter: () => true,
+      label: 'Sort By: Submission Date',
+      removeFilter: (config: ObservationFilterConfig) => ({...config, sortBy: 'startDate'}),
     });
   }
 
@@ -378,6 +388,16 @@ export const ObservationsFilterForm: React.FunctionComponent<ObservationsFilterF
                         <DateField name="dates.to" maximumDate={minMaxDates.max} />
                       </View>
                     </VStack>
+                    <SectionHeader title="Sort By" />
+                    <CheckboxSelectField
+                      name="sortBy"
+                      radio
+                      items={[
+                        {value: 'startDate', label: 'Observation Date'},
+                        {value: 'createdAt', label: 'Submission Date'},
+                      ]}
+                      px={16}
+                    />
                     {mapLayerFeatures && (
                       <>
                         <SectionHeader title="Zone" />

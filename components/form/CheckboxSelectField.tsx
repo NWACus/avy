@@ -1,9 +1,11 @@
+import {Ionicons} from '@react-native-vector-icons/ionicons/static';
 import {HStack, VStack, View, ViewProps} from 'components/core';
 import {FieldLabel} from 'components/form/FieldLabel';
 import {Body} from 'components/text';
 import Checkbox from 'expo-checkbox';
 import React, {useCallback, useMemo} from 'react';
 import {useController, useFormContext} from 'react-hook-form';
+import {TouchableOpacity} from 'react-native';
 import {colorLookup} from 'theme';
 
 interface Item {
@@ -18,6 +20,22 @@ interface CheckboxSelectFieldProps extends ViewProps {
   radio?: boolean; // If true, will default to selecting first item and always enforce selection
   disabled?: boolean;
   labelSpace?: number;
+}
+
+interface RadioButtonProps {
+  label: string;
+  selected: boolean;
+  disabled?: boolean;
+  onValueChange: (selected: boolean) => void;
+}
+
+function RadioButton({label, selected, disabled, onValueChange}: RadioButtonProps) {
+  const onPress = useCallback(() => onValueChange(true), [onValueChange]);
+  return (
+    <TouchableOpacity onPress={onPress} disabled={disabled} hitSlop={8} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{checked: selected, disabled}}>
+      <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={24} color={colorLookup(disabled ? 'disabled' : 'blue1')} />
+    </TouchableOpacity>
+  );
 }
 
 // This component renders a column of checkboxes for the given items
@@ -68,12 +86,16 @@ export function CheckboxSelectField({name, label, items, disabled, labelSpace = 
           <View>
             <Body>{label}</Body>
           </View>
-          <Checkbox
-            disabled={disabled}
-            value={Array.isArray(field.value) ? field.value.includes(value) : field.value === value}
-            onValueChange={selectionHandlers[index]}
-            color={colorLookup('blue1')}
-          />
+          {radio ? (
+            <RadioButton label={label} selected={field.value === value} disabled={disabled} onValueChange={selectionHandlers[index]} />
+          ) : (
+            <Checkbox
+              disabled={disabled}
+              value={Array.isArray(field.value) ? field.value.includes(value) : field.value === value}
+              onValueChange={selectionHandlers[index]}
+              color={colorLookup('blue1')}
+            />
+          )}
         </HStack>
       ))}
     </VStack>
