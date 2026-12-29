@@ -14,6 +14,7 @@ import {NACAvalancheIcon} from 'components/icons/nac-icons';
 import {
   ObservationFilterConfig,
   ObservationsFilterForm,
+  compareObservations,
   createDefaultFilterConfig,
   filtersForConfig,
   matchesFilters,
@@ -21,7 +22,7 @@ import {
 } from 'components/observations/ObservationsFilterForm';
 import {usePendingObservations} from 'components/observations/uploader/usePendingObservations';
 import {Body, BodyBlack, BodySm, BodySmBlack, BodyXSm, Caption1Semibold, bodySize, bodyXSmSize} from 'components/text';
-import {compareDesc, formatDuration, isBefore, parseISO, sub} from 'date-fns';
+import {formatDuration, isBefore, sub} from 'date-fns';
 import {useAllMapLayers} from 'hooks/useAllMapLayers';
 import {useAlternateObservationZones} from 'hooks/useAlternateObservationZones';
 import {useAnalytics} from 'hooks/useAnalytics';
@@ -142,7 +143,7 @@ export const ObservationsListView: React.FunctionComponent<ObservationsListViewP
           if (pageDelta !== 0) {
             return pageDelta;
           }
-          return compareDesc(parseISO(a.startDate), parseISO(b.startDate));
+          return compareObservations(filterConfig.sortBy)(a, b);
         })
         // sometimes, the NWAC API gives us duplicates. If this happens, prefer to keep the version that was fetched earlier
         .filter((v, i, a) => a.findIndex(v2 => v2.id === v.id) === i)
@@ -151,7 +152,7 @@ export const ObservationsListView: React.FunctionComponent<ObservationsListViewP
           ...observation,
           zone: matchesZone(mapFeatures, observation.locationPoint.lat, observation.locationPoint.lng, filteredAlternateObservationZoneFeatures),
         })),
-    [flatObservationList, mapFeatures, filteredAlternateObservationZoneFeatures],
+    [flatObservationList, mapFeatures, filteredAlternateObservationZoneFeatures, filterConfig.sortBy],
   );
   const {isRefreshing, refresh} = useRefresh(observationsResult.refetch);
   const refreshWrapper = useCallback(() => void refresh(), [refresh]);

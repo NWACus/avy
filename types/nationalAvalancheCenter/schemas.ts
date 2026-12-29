@@ -1198,6 +1198,7 @@ export const observationFragmentSchema = z.object({
   id: z.string(),
   observerType: z.nativeEnum(PartnerType),
   name: z.string(),
+  createdAt: z.string(),
   startDate: z.string(),
   locationPoint: locationSchema,
   locationName: z.string(),
