@@ -67,14 +67,14 @@ export const WeatherStationList: React.FunctionComponent<{
     ({item}: ListRenderItemInfo<WeatherStationListItem>) => (
       <WeatherStationCard
         center_id={center_id}
-        date={currentTime}
+        date={parsedTime}
         station={item.station}
         units={weatherStations.properties.units}
         variables={weatherStations.properties.variables}
         mode={'list'}
       />
     ),
-    [center_id, currentTime, weatherStations.properties.units, weatherStations.properties.variables],
+    [center_id, parsedTime, weatherStations.properties.units, weatherStations.properties.variables],
   );
 
   const applyFilterRemoval = useCallback(

@@ -4,7 +4,7 @@ import * as Sentry from '@sentry/react-native';
 
 import {useFocusEffect} from '@react-navigation/native';
 import {ButtonBar} from 'components/content/ButtonBar';
-import {DataGrid} from 'components/content/DataGrid';
+import {DataGrid, EmptyDataGrid} from 'components/content/DataGrid';
 import {InfoTooltip} from 'components/content/InfoTooltip';
 import {incompleteQueryState, NotFound, QueryState} from 'components/content/QueryState';
 import {Center, Divider, HStack, View, VStack} from 'components/core';
@@ -130,9 +130,11 @@ export const WeatherStationDetail: React.FC<Props> = ({center_id, stationId, sou
           paddingTop={6}
         />
         {columns.length > 0 ? (
-          <WeatherDataTable columns={columns} timeseries={timeseries} />
+          <WeatherDataTable columns={columns} timeseries={timeseries} refetch={timeseriesResult.refetch} />
         ) : (
-          <NotFound terminal={true} what={[new NotFoundError('', 'any telemetry data for this station and time range')]} />
+          <EmptyDataGrid refetch={timeseriesResult.refetch}>
+            <NotFound terminal={true} what={[new NotFoundError('', 'any telemetry data for this station and time range')]} />
+          </EmptyDataGrid>
         )}
         <View height={16} />
       </VStack>
@@ -275,7 +277,7 @@ export const orderStationVariables = (stationVariables: Variable[]): Variable[] 
 const columnPadding = 3;
 const rowPadding = 2;
 
-function WeatherDataTable({columns: columnsWithTime, timeseries}: {columns: columnData[]; timeseries: WeatherStationTimeseries}) {
+function WeatherDataTable({columns: columnsWithTime, timeseries, refetch}: {columns: columnData[]; timeseries: WeatherStationTimeseries; refetch: () => Promise<unknown>}) {
   const {logger} = React.useContext<LoggerProps>(LoggerContext);
   // DataGrid expects data in row-major order, so we need to transpose our data
   const [times, ...columns] = columnsWithTime;
@@ -366,6 +368,7 @@ function WeatherDataTable({columns: columnsWithTime, timeseries}: {columns: colu
   return (
     <DataGrid
       data={data}
+      refetch={refetch}
       columnHeaderData={columnHeaderData}
       rowHeaderData={formatTime(times.data, formatInTimeZone(new Date(), timeseries.STATION[0].timezone, 'z'))}
       columnWidths={[70, ...columnHeaderData.map(({name, units}) => (Math.max(name.length, units.length) > 4 ? 50 : 40))]}

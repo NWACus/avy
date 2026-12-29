@@ -1,10 +1,12 @@
-import React, {useRef} from 'react';
-import {Animated, useWindowDimensions} from 'react-native';
+import React, {useCallback, useRef} from 'react';
+import {Animated, RefreshControl, ScrollView, useWindowDimensions} from 'react-native';
 
 import {View} from 'components/core';
+import {useRefresh} from 'hooks/useRefresh';
 
 interface DataGridProps<ItemT, RowT, ColT> {
   data: ItemT[][];
+  refetch: () => Promise<unknown>;
   columnHeaderData: ColT[];
   rowHeaderData: RowT[];
 
@@ -17,8 +19,24 @@ interface DataGridProps<ItemT, RowT, ColT> {
   renderCornerHeader: () => React.ReactNode;
 }
 
+function useGridRefreshControl(refetch: () => Promise<unknown>) {
+  const {isRefreshing, refresh} = useRefresh(refetch);
+  const onRefresh = useCallback(() => void refresh(), [refresh]);
+  return <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />;
+}
+
+export function EmptyDataGrid({refetch, children}: React.PropsWithChildren<{refetch: () => Promise<unknown>}>) {
+  const refreshControl = useGridRefreshControl(refetch);
+  return (
+    <ScrollView contentContainerStyle={{flexGrow: 1}} refreshControl={refreshControl}>
+      {children}
+    </ScrollView>
+  );
+}
+
 export function DataGrid<ItemT, RowT, ColT>({
   data,
+  refetch,
   columnWidths: unscaledColumnWidths,
   rowHeights: unscaledRowHeights,
   renderCell,
@@ -36,19 +54,21 @@ export function DataGrid<ItemT, RowT, ColT>({
   const height = rowHeights.reduce((a, b) => a + b, 0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
+  // On iOS, pulling down makes scrollY negative. Clamp it so the header moves down with the rows instead of covering the refresh spinner.
+  const headerY = useRef(scrollY.interpolate({inputRange: [0, 1], outputRange: [0, 1], extrapolateLeft: 'clamp'})).current;
   const headerHeight = rowHeights[0];
   const headerWidth = columnWidths[0];
+  const refreshControl = useGridRefreshControl(refetch);
 
   return (
+    // The vertical scroll view has to be the outer one: the refresh spinner is centered on it, and the inner one is as wide as the whole table.
     <Animated.ScrollView
-      horizontal
-      // Setting this to true causes the left side header to move into the content area when overscrolling,
-      // no idea why. Would feel better to allow overscroll but I haven't found the problem yet.
-      bounces={false}
+      refreshControl={refreshControl}
       style={{width: '100%', height: '100%'}}
-      snapToOffsets={columnWidths.slice(1).reduce(
-        (accum, width) => {
-          accum.push(accum[accum.length - 1] + width);
+      contentContainerStyle={{flexGrow: 1}}
+      snapToOffsets={rowHeights.slice(1).reduce(
+        (accum, height) => {
+          accum.push(accum[accum.length - 1] + height);
           return accum;
         },
         [0],
@@ -58,7 +78,7 @@ export function DataGrid<ItemT, RowT, ColT>({
           {
             nativeEvent: {
               contentOffset: {
-                x: scrollX,
+                y: scrollY,
               },
             },
           },
@@ -67,10 +87,13 @@ export function DataGrid<ItemT, RowT, ColT>({
       )}
       scrollEventThrottle={1}>
       <Animated.ScrollView
-        style={{width: '100%', height: '100%'}}
-        snapToOffsets={rowHeights.slice(1).reduce(
-          (accum, height) => {
-            accum.push(accum[accum.length - 1] + height);
+        horizontal
+        // Setting this to true causes the left side header to move into the content area when overscrolling,
+        // no idea why. Would feel better to allow overscroll but I haven't found the problem yet.
+        bounces={false}
+        snapToOffsets={columnWidths.slice(1).reduce(
+          (accum, width) => {
+            accum.push(accum[accum.length - 1] + width);
             return accum;
           },
           [0],
@@ -80,7 +103,7 @@ export function DataGrid<ItemT, RowT, ColT>({
             {
               nativeEvent: {
                 contentOffset: {
-                  y: scrollY,
+                  x: scrollX,
                 },
               },
             },
@@ -114,7 +137,7 @@ export function DataGrid<ItemT, RowT, ColT>({
               flexDirection: 'row',
               justifyContent: 'flex-start',
               alignItems: 'center',
-              transform: [{translateY: scrollY}],
+              transform: [{translateY: headerY}],
             }}>
             {columnHeaderData.map((item, columnIndex) => (
               <View
@@ -157,7 +180,7 @@ export function DataGrid<ItemT, RowT, ColT>({
               position: 'absolute',
               top: 0,
               left: 0,
-              transform: [{translateX: scrollX}, {translateY: scrollY}],
+              transform: [{translateX: scrollX}, {translateY: headerY}],
             }}>
             {renderCornerHeader()}
           </Animated.View>

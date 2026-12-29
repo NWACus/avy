@@ -23,7 +23,6 @@ export const useWeatherStationTimeseries = (
   const {snowboundHost: host} = React.useContext<ClientProps>(ClientContext);
   const {logger} = React.useContext<LoggerProps>(LoggerContext);
   const key = queryKey(host, stations, requestedTime, duration);
-  const {startDate, endDate} = queryInterval(requestedTime, duration);
   const [thisLogger] = useState(logger.child({query: key}));
   useEffect(() => {
     thisLogger.debug('initiating query');
@@ -31,7 +30,10 @@ export const useWeatherStationTimeseries = (
 
   return useQuery<WeatherStationTimeseries, AxiosError | ZodError>({
     queryKey: key,
-    queryFn: (): Promise<WeatherStationTimeseries> => fetchWeatherStationTimeseries(host, token ?? '', thisLogger, stations, startDate, endDate),
+    queryFn: (): Promise<WeatherStationTimeseries> => {
+      const {startDate, endDate} = queryInterval(requestedTime, duration);
+      return fetchWeatherStationTimeseries(host, token ?? '', thisLogger, stations, startDate, endDate);
+    },
     enabled: !!token,
     cacheTime: 24 * 60 * 60 * 1000, // hold on to this cached data for a day (in milliseconds)
   });
@@ -73,7 +75,6 @@ export const prefetchWeatherStationTimeseries = async (
 ) => {
   const key = queryKey(host, stations, requestedTime, duration);
   const thisLogger = logger.child({query: key});
-  const {startDate, endDate} = queryInterval(requestedTime, duration);
   thisLogger.debug('initiating query');
 
   await queryClient.prefetchQuery({
@@ -81,6 +82,7 @@ export const prefetchWeatherStationTimeseries = async (
     queryFn: async (): Promise<WeatherStationTimeseries> => {
       const start = new Date();
       thisLogger.trace(`prefetching`);
+      const {startDate, endDate} = queryInterval(requestedTime, duration);
       const result = fetchWeatherStationTimeseries(host, token, thisLogger, stations, startDate, endDate);
       thisLogger.trace({duration: formatDistanceToNowStrict(start)}, `finished prefetching`);
       return result;

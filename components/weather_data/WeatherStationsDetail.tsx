@@ -6,7 +6,7 @@ import {useAnalytics} from 'hooks/useAnalytics';
 import {uniq} from 'lodash';
 
 import {ButtonBar} from 'components/content/ButtonBar';
-import {DataGrid} from 'components/content/DataGrid';
+import {DataGrid, EmptyDataGrid} from 'components/content/DataGrid';
 import {InfoTooltip} from 'components/content/InfoTooltip';
 import {incompleteQueryState, QueryState} from 'components/content/QueryState';
 import {Center, Divider, HStack, View, VStack} from 'components/core';
@@ -88,7 +88,7 @@ const shortUnits = (units: string): string => shortUnitsMap[units] || units;
 const shouldSkipField = (fieldName: string): boolean =>
   fieldName === 'date_time' || fieldName === 'solar_radiation' || fieldName === 'battery_voltage' || fieldName.includes('soil_temperature');
 
-const TimeSeriesTable: React.FC<{timeSeries: WeatherStationTimeseries}> = ({timeSeries}) => {
+const TimeSeriesTable: React.FC<{timeSeries: WeatherStationTimeseries; refetch: () => Promise<unknown>}> = ({timeSeries, refetch}) => {
   type Column = {
     elevation: number | undefined | null;
     field: string;
@@ -244,6 +244,7 @@ const TimeSeriesTable: React.FC<{timeSeries: WeatherStationTimeseries}> = ({time
   return (
     <DataGrid
       data={data}
+      refetch={refetch}
       columnHeaderData={tableColumns.map(column => ({
         name: shortField(column.field),
         units: shortUnits(timeSeries.UNITS[column.field]),
@@ -345,7 +346,13 @@ export const WeatherStationsDetail: React.FC<Props> = ({center_id, name, station
           size="small"
           paddingTop={6}
         />
-        {timeseries.STATION.length === 0 ? <Body>No data found.</Body> : <TimeSeriesTable timeSeries={timeseries} />}
+        {timeseries.STATION.length === 0 ? (
+          <EmptyDataGrid refetch={timeseriesResult.refetch}>
+            <Body>No data found.</Body>
+          </EmptyDataGrid>
+        ) : (
+          <TimeSeriesTable timeSeries={timeseries} refetch={timeseriesResult.refetch} />
+        )}
         <View height={16} />
       </VStack>
     </VStack>
