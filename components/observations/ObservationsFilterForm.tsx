@@ -14,7 +14,7 @@ import {CheckboxSelectField} from 'components/form/CheckboxSelectField';
 import {DateField} from 'components/form/DateField';
 import {SwitchField} from 'components/form/SwitchField';
 import {BodyBlack, BodySemibold, BodySmBlack, Title3Semibold} from 'components/text';
-import {endOfDay, isAfter, isBefore, parseISO} from 'date-fns';
+import {compareDesc, endOfDay, isAfter, isBefore, parseISO} from 'date-fns';
 import {useAnalytics} from 'hooks/useAnalytics';
 import {useKeyboardBehavior} from 'hooks/useKeyboardBehavior';
 import {LoggerContext, LoggerProps} from 'loggerContext';
@@ -28,6 +28,9 @@ import {z} from 'zod';
 
 const avalancheInstabilitySchema = z.enum(['observed', 'triggered', 'caught']);
 type avalancheInstability = z.infer<typeof avalancheInstabilitySchema>;
+
+const observationSortSchema = z.enum(['startDate', 'createdAt']);
+type ObservationSort = z.infer<typeof observationSortSchema>;
 
 const observationFilterConfigSchema = z.object({
   zones: z.array(z.string()),
@@ -44,6 +47,7 @@ const observationFilterConfigSchema = z.object({
       }),
     )
     .nullable(),
+  sortBy: observationSortSchema.default('startDate'),
   observerTypes: z.array(z.nativeEnum(PartnerType)),
   avalanches: z.array(avalancheInstabilitySchema),
   cracking: z.boolean(),
@@ -63,9 +67,15 @@ export const createDefaultFilterConfig = (defaults: Partial<ObservationFilterCon
     cracking: false,
     collapsing: false,
     dates: null,
+    sortBy: 'startDate',
     ...defaults,
   };
 };
+
+export const compareObservations =
+  (sortBy: ObservationSort) =>
+  (first: ObservationFragment, second: ObservationFragment): number =>
+    compareDesc(parseISO(first[sortBy]), parseISO(second[sortBy]));
 
 export const dateLabelForFilterConfig = (dates: z.infer<typeof observationFilterConfigSchema.shape.dates>): string => {
   if (!dates) {
@@ -107,7 +117,7 @@ const matchesAvalanches = (avalanches: avalancheInstability[], observation: Obse
 type FilterGroup = 'none' | 'location';
 
 export interface FilterListItem {
-  type: 'date' | 'zone' | 'observer' | 'instability' | 'avalanche' | 'otherRegions';
+  type: 'date' | 'sort' | 'zone' | 'observer' | 'instability' | 'avalanche' | 'otherRegions';
   group: FilterGroup;
   filter: FilterFunction;
   label: string;
@@ -148,6 +158,16 @@ export const filtersForConfig = (
       filter: matchesDates(config.dates),
       label: dateLabelForFilterConfig(config.dates),
       removeFilter: (config: ObservationFilterConfig) => ({...config, dates: null}),
+    });
+  }
+
+  if (config.sortBy === 'createdAt') {
+    filterFuncs.push({
+      type: 'sort',
+      group: 'none',
+      filter: () => true,
+      label: 'Sort By: Submission Date',
+      removeFilter: (config: ObservationFilterConfig) => ({...config, sortBy: 'startDate'}),
     });
   }
 
@@ -368,6 +388,16 @@ export const ObservationsFilterForm: React.FunctionComponent<ObservationsFilterF
                         <DateField name="dates.to" maximumDate={minMaxDates.max} />
                       </View>
                     </VStack>
+                    <SectionHeader title="Sort By" />
+                    <CheckboxSelectField
+                      name="sortBy"
+                      radio
+                      items={[
+                        {value: 'startDate', label: 'Observation Date'},
+                        {value: 'createdAt', label: 'Submission Date'},
+                      ]}
+                      px={16}
+                    />
                     {mapLayerFeatures && (
                       <>
                         <SectionHeader title="Zone" />

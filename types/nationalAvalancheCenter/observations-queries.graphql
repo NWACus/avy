@@ -15,6 +15,7 @@ fragment overview on ObservationGraphPublic {
   observerType
   name
   createdAt
+  startDate
   locationPoint {
     lat
     lng

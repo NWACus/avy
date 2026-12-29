@@ -372,6 +372,7 @@ export class ObservationUploader {
       id: observationTask.id,
       observerType: PartnerType.Public,
       name: observation.name,
+      createdAt: new Date().toISOString(),
       startDate: format(observation.start_date, 'yyyy-MM-dd'),
       locationPoint: observation.location_point,
       locationName: observation.location_name,

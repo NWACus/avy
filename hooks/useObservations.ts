@@ -207,6 +207,7 @@ export type ObservationsQuery = {
     observerType: string;
     name?: string | null;
     createdAt: any;
+    startDate?: any;
     locationName: string;
     instability: any;
     observationSummary: string;
@@ -221,6 +222,7 @@ export type OverviewFragment = {
   observerType: string;
   name?: string | null;
   createdAt: any;
+  startDate?: any;
   locationName: string;
   instability: any;
   observationSummary: string;
@@ -302,6 +304,7 @@ export const OverviewFragmentDoc = `
   id
   observerType
   name
+  createdAt
   startDate
   locationPoint {
     lat

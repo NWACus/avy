@@ -1,4 +1,11 @@
-import {ObservationFilterConfig, createDefaultFilterConfig, filtersForConfig, matchesFilters, matchesZone} from 'components/observations/ObservationsFilterForm';
+import {
+  ObservationFilterConfig,
+  compareObservations,
+  createDefaultFilterConfig,
+  filtersForConfig,
+  matchesFilters,
+  matchesZone,
+} from 'components/observations/ObservationsFilterForm';
 import {DangerLevel, MapLayerFeature, ObservationFragment, ObservationZonesFeature, PartnerType, Position} from 'types/nationalAvalancheCenter';
 
 const bboxRing = (west: number, east: number, south: number, north: number): Position[][] => [
@@ -52,6 +59,7 @@ const observation = (id: string, lng: number, lat: number, observerType: Partner
   id,
   observerType,
   name: id,
+  createdAt: '2026-01-15T20:00:00.000000+00:00',
   startDate: '2026-01-15T12:00:00Z',
   locationPoint: {lng, lat},
   locationName: id,
@@ -143,5 +151,42 @@ describe('filtersForConfig', () => {
   it('locks the zone pill when the zone comes from additionalFilters', () => {
     const filters = filtersForConfig(FORECAST_ZONES, createDefaultFilterConfig({zones: ['Galena Summit']}), {zones: ['Galena Summit']}, ALTERNATE_ZONES);
     expect(filters.map(({type, removeFilter}) => [type, removeFilter !== undefined])).toEqual([['zone', false]]);
+  });
+
+  it('does not emit a pill for the default sort', () => {
+    expect(filtersForConfig(FORECAST_ZONES, createDefaultFilterConfig(undefined), undefined, ALTERNATE_ZONES)).toEqual([]);
+  });
+
+  it('emits a pill for the submission date sort that restores the default sort when removed', () => {
+    const config = createDefaultFilterConfig({sortBy: 'createdAt', zones: ['Galena Summit']});
+    const filters = filtersForConfig(FORECAST_ZONES, config, undefined, ALTERNATE_ZONES);
+    expect(filters.map(({type, label}) => ({type, label}))).toEqual([
+      {type: 'sort', label: 'Sort By: Submission Date'},
+      {type: 'zone', label: 'Galena Summit'},
+    ]);
+    expect(filters[0].removeFilter?.(config)).toEqual({...config, sortBy: 'startDate'});
+  });
+
+  it('does not hide any observations when sorting by submission date', () => {
+    expect(matchingIds({sortBy: 'createdAt'})).toEqual(matchingIds({}));
+  });
+});
+
+describe('compareObservations', () => {
+  const observedFirstSubmittedLast: ObservationFragment = {...GALENA, startDate: '2026-01-10', createdAt: '2026-01-14T18:30:00.250695+00:00'};
+  const observedSecondSubmittedFirst: ObservationFragment = {...BANNER, startDate: '2026-01-11', createdAt: '2026-01-11T20:00:00.859168+00:00'};
+  const observedLastSubmittedSecond: ObservationFragment = {...BOISE, startDate: '2026-01-12', createdAt: '2026-01-13T01:15:00.190357+00:00'};
+  const unsorted = [observedSecondSubmittedFirst, observedFirstSubmittedLast, observedLastSubmittedSecond];
+
+  it('sorts by observation date by default', () => {
+    expect(createDefaultFilterConfig(undefined).sortBy).toEqual('startDate');
+  });
+
+  it('puts the most recently observed first when sorting by observation date', () => {
+    expect([...unsorted].sort(compareObservations('startDate'))).toEqual([observedLastSubmittedSecond, observedSecondSubmittedFirst, observedFirstSubmittedLast]);
+  });
+
+  it('puts the most recently submitted first when sorting by submission date', () => {
+    expect([...unsorted].sort(compareObservations('createdAt'))).toEqual([observedFirstSubmittedLast, observedLastSubmittedSecond, observedSecondSubmittedFirst]);
   });
 });
