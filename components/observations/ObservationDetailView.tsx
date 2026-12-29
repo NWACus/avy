@@ -26,6 +26,8 @@ import {
   AvalancheAspect,
   AvalancheBedSurface,
   AvalancheCause,
+  AvalancheCenterID,
+  AvalancheObservation,
   AvalancheTrigger,
   AvalancheType,
   AvyPosition,
@@ -271,44 +273,9 @@ export const ObservationCard: React.FunctionComponent<{
                 <MediaCarousel center_id={observation.center_id} thumbnailHeight={160} thumbnailAspectRatio={1.3} mediaItems={observation.media ?? []} />
               </Card>
             )}
-            {((observation.avalanches && observation.avalanches.length > 0) || observation.avalanches_summary) && (
-              <Card borderRadius={0} borderColor="white" header={<BodyBlack>Avalanches</BodyBlack>}>
-                <VStack space={8} width="100%">
-                  {observation.avalanches_summary && <HTML source={{html: observation.avalanches_summary}} />}
-                </VStack>
-                {observation.avalanches &&
-                  observation.avalanches.length > 0 &&
-                  observation.avalanches.map((item, index) => (
-                    <VStack space={8} style={{flex: 1}} key={`avalanche-${index}`}>
-                      <BodyBlack>{`#${index + 1}${item.location ? `: ${item.location}` : ''}`}</BodyBlack>
-                      {item.comments && <HTML source={{html: item.comments}} />}
-                      <TableRow label={`Date (${item.date_known ? 'Exact' : 'Estimated'})`} value={`${observationDateToLocalShortDateString(item.date)}`} />
-                      {item.d_size && <TableRow label={'Size'} value={`D${item.d_size}${item.r_size ? '-R' + item.r_size : ''}`} />}
-                      {item.trigger && (
-                        <TableRow
-                          label={'Trigger'}
-                          value={`${FormatAvalancheTrigger(item.trigger as AvalancheTrigger)}${item.cause ? ' - ' + FormatAvalancheCause(item.cause as AvalancheCause) : ''}`}
-                        />
-                      )}
-                      <TableRow
-                        label={'Start Zone'}
-                        value={`${FormatAvalancheAspect(item.aspect as AvalancheAspect)}${item.slope_angle ? `, ${item.slope_angle}°` : ''} at ${withUnits(item.elevation, 'ft')}`}
-                      />
-                      {item.vertical_fall && <TableRow label={'Vertical Fall'} value={`${withUnits(item.vertical_fall, 'ft')}`} />}
-                      {item.avg_crown_depth && <TableRow label={'Crown Thickness'} value={`${withUnits(item.avg_crown_depth, 'cm')}`} />}
-                      {item.width && <TableRow label={'Width'} value={`${withUnits(item.width, 'ft')}`} />}
-                      {item.avalanche_type && <TableRow label={'Type'} value={FormatAvalancheType(item.avalanche_type as AvalancheType)} />}
-                      {item.bed_sfc && <TableRow label={'Bed Surface'} value={FormatAvalancheBedSurface(item.bed_sfc as AvalancheBedSurface)} />}
-                      {item.media && (
-                        <VStack pt={8} space={8} width="100%">
-                          <BodySemibold>Media</BodySemibold>
-                          <MediaCarousel center_id={observation.center_id} thumbnailHeight={160} thumbnailAspectRatio={1.3} mediaItems={item.media} />
-                        </VStack>
-                      )}
-                    </VStack>
-                  ))}
-              </Card>
-            )}
+
+            <AvalanchesSection centerId={observation.center_id} avalanchesSummary={observation.avalanches_summary} avalancheObservations={observation.avalanches} />
+
             <WeatherCard observation={observation} />
             {observation.advanced_fields &&
               (observation.advanced_fields.snowpack ||
@@ -328,6 +295,53 @@ export const ObservationCard: React.FunctionComponent<{
         </ScrollView>
       </VStack>
     </View>
+  );
+};
+
+const AvalanchesSection: React.FunctionComponent<{
+  centerId: AvalancheCenterID;
+  avalanchesSummary: string | null | undefined;
+  avalancheObservations: AvalancheObservation[] | null | undefined;
+}> = ({centerId, avalanchesSummary, avalancheObservations}) => {
+  return (
+    ((avalancheObservations && avalancheObservations.length > 0) || avalanchesSummary) && (
+      <Card borderRadius={0} borderColor="white" header={<BodyBlack>Avalanches</BodyBlack>}>
+        <VStack space={8} width="100%">
+          {avalanchesSummary && <HTML source={{html: avalanchesSummary}} />}
+        </VStack>
+        {avalancheObservations &&
+          avalancheObservations.length > 0 &&
+          avalancheObservations.map((item, index) => (
+            <VStack space={8} style={{flex: 1}} key={`avalanche-${index}`}>
+              <BodyBlack>{`#${index + 1}${item.location_name ? `: ${item.location_name}` : ''}`}</BodyBlack>
+              {item.comments && <HTML source={{html: item.comments}} />}
+              <TableRow label={`Date (${item.date_known ? 'Exact' : 'Estimated'})`} value={`${observationDateToLocalShortDateString(item.date)}`} />
+              {item.d_size && <TableRow label={'Size'} value={`D${item.d_size}${item.r_size ? '-R' + item.r_size : ''}`} />}
+              {item.trigger && (
+                <TableRow
+                  label={'Trigger'}
+                  value={`${FormatAvalancheTrigger(item.trigger as AvalancheTrigger)}${item.cause ? ' - ' + FormatAvalancheCause(item.cause as AvalancheCause) : ''}`}
+                />
+              )}
+              <TableRow
+                label={'Start Zone'}
+                value={`${FormatAvalancheAspect(item.aspect as AvalancheAspect)}${item.slope_angle ? `, ${item.slope_angle}°` : ''} at ${withUnits(item.elevation, 'ft')}`}
+              />
+              {item.vertical_fall && <TableRow label={'Vertical Fall'} value={`${withUnits(item.vertical_fall, 'ft')}`} />}
+              {item.avg_crown_depth && <TableRow label={'Crown Thickness'} value={`${withUnits(item.avg_crown_depth, 'cm')}`} />}
+              {item.width && <TableRow label={'Width'} value={`${withUnits(item.width, 'ft')}`} />}
+              {item.avalanche_type && <TableRow label={'Type'} value={FormatAvalancheType(item.avalanche_type as AvalancheType)} />}
+              {item.bed_sfc && <TableRow label={'Bed Surface'} value={FormatAvalancheBedSurface(item.bed_sfc as AvalancheBedSurface)} />}
+              {item.media && (
+                <VStack pt={8} space={8} width="100%">
+                  <BodySemibold>Media</BodySemibold>
+                  <MediaCarousel center_id={centerId} thumbnailHeight={160} thumbnailAspectRatio={1.3} mediaItems={item.media} />
+                </VStack>
+              )}
+            </VStack>
+          ))}
+      </Card>
+    )
   );
 };
 

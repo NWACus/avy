@@ -1084,7 +1084,7 @@ export const avalancheObservationSchema = z.object({
   date_known: z.boolean().nullable().optional(/* only because of NWAC */),
   time: z.string().nullable().optional(/* only because of NWAC */),
   time_known: z.boolean().nullable().optional(/* only because of NWAC */),
-  location: z.string().nullable().optional(/* only because of NWAC */),
+  location_name: z.string().nullable().optional(/* only because of NWAC */),
   number: z.number().nullable().optional(/* only because of NWAC */),
   avalanche_type: z.nativeEnum(AvalancheType).or(z.string().length(0)).nullable().optional(),
   cause: z.nativeEnum(AvalancheCause).or(z.string().length(0)).nullable().optional(/* only because of NWAC */),
@@ -1104,6 +1104,8 @@ export const avalancheObservationSchema = z.object({
   comments: z.string().nullable().optional(/* only because of NWAC */),
   media: z.array(mediaItemSchema).optional(/* only because of NWAC */),
 });
+
+export type AvalancheObservation = z.infer<typeof avalancheObservationSchema>;
 
 export const locationSchema = z.object({
   lng: z.number().nullable(/* TODO confirm why there are 2 obs like this, are they flukes? */).optional(/* only for NWAC obs */),
