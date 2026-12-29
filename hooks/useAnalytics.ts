@@ -23,6 +23,12 @@ export enum CBACAnalyticsSource {
   CardFooter = 'card_footer',
 }
 
+export enum LocationButtonAnalyticsSource {
+  ForecastMap = 'forecast_map',
+  LocationFieldObs = 'location_field_obs',
+  LocationFieldAvyObs = 'location_field_avy_obs',
+}
+
 // Any navigation object (from screen props or from useNavigation) exposes getState().
 interface NavigationWithState {
   getState: () => NavigationState;

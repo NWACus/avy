@@ -21,7 +21,7 @@ import {AvalancheObservationFormData, avalancheObservationFormSchema, defaultAva
 import {BodySemibold, Title3Semibold} from 'components/text';
 import helpStrings from 'content/helpStrings';
 import {add} from 'date-fns';
-import {useAnalytics} from 'hooks/useAnalytics';
+import {LocationButtonAnalyticsSource, useAnalytics} from 'hooks/useAnalytics';
 import {useKeyboardBehavior} from 'hooks/useKeyboardBehavior';
 import {LoggerContext, LoggerProps} from 'loggerContext';
 import {
@@ -142,7 +142,13 @@ export const AvalancheObservationForm: React.FC<{
                         }}
                         required
                       />
-                      <LocationField name="location_point" label="Latitude/Longitude" center={center_id} required />
+                      <LocationField
+                        name="location_point"
+                        label="Latitude/Longitude"
+                        center={center_id}
+                        analyticsSource={LocationButtonAnalyticsSource.LocationFieldAvyObs}
+                        required
+                      />
                       <QuickPickDateField
                         name="date"
                         label="Occurrence date"

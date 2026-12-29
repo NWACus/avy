@@ -31,7 +31,7 @@ import {UploaderState, getUploader} from 'components/observations/uploader/Obser
 import {TaskStatus} from 'components/observations/uploader/Task';
 import {Body, BodySemibold, Title3Semibold} from 'components/text';
 import helpStrings from 'content/helpStrings';
-import {getPresentedFromForAnalytics, useAnalytics} from 'hooks/useAnalytics';
+import {LocationButtonAnalyticsSource, getPresentedFromForAnalytics, useAnalytics} from 'hooks/useAnalytics';
 import {useAvalancheCenterCapabilities} from 'hooks/useAvalancheCenterCapabilities';
 import {useAvalancheCenterMetadata} from 'hooks/useAvalancheCenterMetadata';
 import {useKeyboardBehavior} from 'hooks/useKeyboardBehavior';
@@ -451,7 +451,15 @@ export const ObservationForm: React.FC<{
                       }}
                       disabled={disableFormControls}
                     />
-                    <LocationField required name="location_point" label="Latitude/Longitude" center={center_id} ref={fieldRefs.location_point} disabled={disableFormControls} />
+                    <LocationField
+                      required
+                      name="location_point"
+                      label="Latitude/Longitude"
+                      center={center_id}
+                      analyticsSource={LocationButtonAnalyticsSource.LocationFieldObs}
+                      ref={fieldRefs.location_point}
+                      disabled={disableFormControls}
+                    />
                   </VStack>
                 </Card>
                 <Card borderRadius={0} borderColor="white" header={<Title3Semibold>Signs of instability</Title3Semibold>}>

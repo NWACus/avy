@@ -7,7 +7,7 @@ import {MapViewZone, mapViewZoneFor} from 'components/map/ZoneMap';
 import {AvalancheCenterSelectionModal} from 'components/modals/AvalancheCenterSelectionModal';
 import {isAfter} from 'date-fns';
 import {toDate} from 'date-fns-tz';
-import {useAnalytics} from 'hooks/useAnalytics';
+import {LocationButtonAnalyticsSource, useAnalytics} from 'hooks/useAnalytics';
 import {useAvalancheCenterMetadata} from 'hooks/useAvalancheCenterMetadata';
 import {useMapLayerAvalancheForecasts} from 'hooks/useMapLayerAvalancheForecasts';
 import {useMapLayerAvalancheWarnings} from 'hooks/useMapLayerAvalancheWarnings';
@@ -16,6 +16,7 @@ import {usePreferences} from 'Preferences';
 import {AvalancheCenterID, DangerLevel, ForecastPeriod, MapLayerFeature, ProductType} from 'types/nationalAvalancheCenter';
 import {carvePolygonFeatures} from 'utils/carvePolygonFeatures';
 import {RequestedTime, requestedTimeToUTCDate} from 'utils/date';
+import {fetchUserLocation} from 'utils/fetchUserLocation';
 
 import {ForecastNavigationHeader} from 'components/content/navigation/ForecastMapNavigationHeader';
 import {DangerScale} from 'components/DangerScale';
@@ -28,10 +29,11 @@ import {Position} from 'geojson';
 import {useAllMapLayers} from 'hooks/useAllMapLayers';
 import {useCanadaZones} from 'hooks/useCanadaZones';
 import {logger} from 'logger';
-import {Alert, Linking, ViewInstance} from 'react-native';
+import {ViewInstance} from 'react-native';
 import Animated, {FadeIn, FadeOut} from 'react-native-reanimated';
 
 const LEGEND_FADE_DURATION_MS = 200;
+const LAST_KNOWN_LOCATION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 export interface MapProps {
   center_id: AvalancheCenterID;
@@ -209,42 +211,24 @@ export const AvalancheForecastZoneMap: React.FunctionComponent<MapProps> = ({cen
   }, [measureTopElements]);
 
   const onFetchLocation = useCallback(() => {
-    async function getUserLocation() {
-      const {status: existingStatus, canAskAgain} = await Location.getForegroundPermissionsAsync();
-
-      if (existingStatus !== Location.PermissionStatus.GRANTED) {
-        const finalStatus = canAskAgain ? (await Location.requestForegroundPermissionsAsync()).status : existingStatus;
-
-        if (finalStatus !== Location.PermissionStatus.GRANTED) {
-          Alert.alert('Location Permissions Denied', 'Please enable location permissions in settings in order to center the map', [
-            {
-              text: 'Cancel',
-              style: 'cancel',
-            },
-            {
-              text: 'Go to Settings',
-              onPress: () => void Linking.openSettings(),
-            },
-          ]);
-          return;
-        }
-      }
-
+    async function centerOnUserLocation() {
       try {
-        // Get the last known location that's less than 12 hours old.
-        // getCurrentPositionAsync can sometimes take 5+ seconds to resolve while getLastKnownPositionAsync will fire immediately if the location matches the criteria
-        let location = await Location.getLastKnownPositionAsync({maxAge: 12 * 60 * 60 * 1000});
-        if (!location) {
-          location = await Location.getCurrentPositionAsync({accuracy: Location.LocationAccuracy.Low});
+        const location = await fetchUserLocation({
+          permissionDeniedMessage: 'Please enable location permissions in settings in order to center the map',
+          lastKnownOptions: {maxAge: LAST_KNOWN_LOCATION_MAX_AGE_MS},
+          accuracy: Location.LocationAccuracy.Low,
+        });
+        if (location) {
+          setUserLocation(location.position);
         }
-        setUserLocation([location.coords.longitude, location.coords.latitude]);
       } catch (error) {
         logger.debug({error}, "Failed to fetch the user's location");
       }
     }
 
-    void getUserLocation();
-  }, [setUserLocation]);
+    analytics.capture('location_button_tapped', {center: center_id, source: LocationButtonAnalyticsSource.ForecastMap});
+    void centerOnUserLocation();
+  }, [analytics, center_id, setUserLocation]);
 
   const zones = useMemo(() => {
     if (zonesById === undefined) {
