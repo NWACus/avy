@@ -13,6 +13,7 @@ import {LocationPoint, ObservationFormData} from 'components/observations/Observ
 import {Body, BodyXSm, Title3Black, bodySize} from 'components/text';
 import * as Location from 'expo-location';
 import {useAllMapLayers} from 'hooks/useAllMapLayers';
+import {LocationButtonAnalyticsSource, useAnalytics} from 'hooks/useAnalytics';
 import {logger} from 'logger';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useController} from 'react-hook-form';
@@ -27,6 +28,7 @@ interface LocationFieldProps {
   name: KeysMatching<ObservationFormData, LocationPoint>;
   label: string;
   center: AvalancheCenterID;
+  analyticsSource: LocationButtonAnalyticsSource;
   disabled?: boolean;
   required?: boolean;
 }
@@ -40,7 +42,7 @@ const FETCHED_LOCATION_ZOOM_LEVEL = 10;
 const TOAST_VISIBILITY_TIME_MS = 6000;
 const TOAST_FADE_DURATION_MS = 200;
 
-export const LocationField = React.forwardRef<ViewInstance, LocationFieldProps>(({name, label, center, disabled, required = false}, ref) => {
+export const LocationField = React.forwardRef<ViewInstance, LocationFieldProps>(({name, label, center, analyticsSource, disabled, required = false}, ref) => {
   const {
     field,
     fieldState: {error},
@@ -89,13 +91,23 @@ export const LocationField = React.forwardRef<ViewInstance, LocationFieldProps>(
         {/* TODO: animate the appearance/disappearance of the error string */}
         {error && <BodyXSm color={colorLookup('error.active')}>{error.message}</BodyXSm>}
       </VStack>
-      {modalVisible && <LocationMap center={center} modalVisible={modalVisible} initialLocation={value} onClose={toggleModalandClearLocation} onSelect={onLocationSelect} />}
+      {modalVisible && (
+        <LocationMap
+          center={center}
+          analyticsSource={analyticsSource}
+          modalVisible={modalVisible}
+          initialLocation={value}
+          onClose={toggleModalandClearLocation}
+          onSelect={onLocationSelect}
+        />
+      )}
     </>
   );
 });
 
 interface LocationMapProps {
   center: AvalancheCenterID;
+  analyticsSource: LocationButtonAnalyticsSource;
   modalVisible: boolean;
   initialLocation: LocationPoint | undefined;
   onClose: () => void;
@@ -107,7 +119,8 @@ interface LocationToast {
   message: string;
 }
 
-const LocationMap: React.FunctionComponent<LocationMapProps> = ({center, modalVisible, initialLocation, onClose, onSelect}) => {
+const LocationMap: React.FunctionComponent<LocationMapProps> = ({center, analyticsSource, modalVisible, initialLocation, onClose, onSelect}) => {
+  const analytics = useAnalytics();
   const mapLayerResult = useAllMapLayers('latest');
   const mapLayer = mapLayerResult.data;
   const [initialRegion, setInitialRegion] = useState<AvalancheCenterRegion>(defaultMapRegionForZones([]));
@@ -193,8 +206,9 @@ const LocationMap: React.FunctionComponent<LocationMapProps> = ({center, modalVi
       }
     }
 
+    analytics.capture('location_button_tapped', {center: center, source: analyticsSource});
     void selectUserLocation();
-  }, [endLocationRequest, hideToast, setSelectedLocation, setToast]);
+  }, [analytics, analyticsSource, center, endLocationRequest, hideToast, setSelectedLocation, setToast]);
 
   useEffect(() => {
     if (!mapReady && (initialLocation || !mapLayerResult.isInitialLoading)) {

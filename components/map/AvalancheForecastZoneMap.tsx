@@ -7,7 +7,7 @@ import {MapViewZone, mapViewZoneFor} from 'components/map/ZoneMap';
 import {AvalancheCenterSelectionModal} from 'components/modals/AvalancheCenterSelectionModal';
 import {isAfter} from 'date-fns';
 import {toDate} from 'date-fns-tz';
-import {useAnalytics} from 'hooks/useAnalytics';
+import {LocationButtonAnalyticsSource, useAnalytics} from 'hooks/useAnalytics';
 import {useAvalancheCenterMetadata} from 'hooks/useAvalancheCenterMetadata';
 import {useMapLayerAvalancheForecasts} from 'hooks/useMapLayerAvalancheForecasts';
 import {useMapLayerAvalancheWarnings} from 'hooks/useMapLayerAvalancheWarnings';
@@ -226,8 +226,9 @@ export const AvalancheForecastZoneMap: React.FunctionComponent<MapProps> = ({cen
       }
     }
 
+    analytics.capture('location_button_tapped', {center: center_id, source: LocationButtonAnalyticsSource.ForecastMap});
     void centerOnUserLocation();
-  }, [setUserLocation]);
+  }, [analytics, center_id, setUserLocation]);
 
   const zones = useMemo(() => {
     if (zonesById === undefined) {
