@@ -264,7 +264,7 @@ export class ObservationUploader {
         name: name ?? '',
         title: `Public Observation: ${locationName}`,
         center_id: center_id,
-        photoUsage: photoUsage ?? MediaUsage.Credit,
+        photoUsage: photoUsage ?? MediaUsage.Anonymous,
       },
     });
   };

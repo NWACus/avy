@@ -29,7 +29,7 @@ export const defaultObservationFormData = (initialValues: Partial<ObservationFor
         collapsing: false,
       },
       observer_type: PartnerType.Public,
-      photoUsage: MediaUsage.Credit,
+      photoUsage: MediaUsage.Anonymous,
       private: false,
       start_date: new Date(),
       status: 'draft',
