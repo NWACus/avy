@@ -212,13 +212,17 @@ export const AvalancheForecastZoneMap: React.FunctionComponent<MapProps> = ({cen
 
   const onFetchLocation = useCallback(() => {
     async function centerOnUserLocation() {
-      const location = await fetchUserLocation({
-        permissionDeniedMessage: 'Please enable location permissions in settings in order to center the map',
-        lastKnownOptions: {maxAge: LAST_KNOWN_LOCATION_MAX_AGE_MS},
-        accuracy: Location.LocationAccuracy.Low,
-      });
-      if (location) {
-        setUserLocation(location.position);
+      try {
+        const location = await fetchUserLocation({
+          permissionDeniedMessage: 'Please enable location permissions in settings in order to center the map',
+          lastKnownOptions: {maxAge: LAST_KNOWN_LOCATION_MAX_AGE_MS},
+          accuracy: Location.LocationAccuracy.Low,
+        });
+        if (location) {
+          setUserLocation(location.position);
+        }
+      } catch (error) {
+        logger.debug({error}, "Failed to fetch the user's location");
       }
     }
 

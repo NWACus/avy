@@ -80,10 +80,10 @@ describe('fetchUserLocation', () => {
     expect(mockLocation.getLastKnownPositionAsync).not.toHaveBeenCalled();
   });
 
-  it('returns undefined when the position cannot be determined', async () => {
+  it('rejects when the position cannot be determined', async () => {
     mockLocation.getLastKnownPositionAsync.mockResolvedValue(null);
     mockLocation.getCurrentPositionAsync.mockRejectedValue(new Error('location unavailable'));
 
-    await expect(fetchUserLocation(options)).resolves.toBeUndefined();
+    await expect(fetchUserLocation(options)).rejects.toThrow('location unavailable');
   });
 });

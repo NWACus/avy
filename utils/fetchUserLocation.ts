@@ -1,5 +1,4 @@
 import * as Location from 'expo-location';
-import {logger} from 'logger';
 import {Alert, Linking} from 'react-native';
 import {Position} from 'types/nationalAvalancheCenter';
 
@@ -35,12 +34,7 @@ export const fetchUserLocation = async ({permissionDeniedMessage, lastKnownOptio
     }
   }
 
-  try {
-    // getCurrentPositionAsync can sometimes take 5+ seconds to resolve while getLastKnownPositionAsync will fire immediately if the location matches the criteria
-    const location = (await Location.getLastKnownPositionAsync(lastKnownOptions)) ?? (await Location.getCurrentPositionAsync({accuracy}));
-    return {position: [location.coords.longitude, location.coords.latitude], accuracyInMeters: location.coords.accuracy};
-  } catch (error) {
-    logger.debug({error}, "Failed to fetch the user's location");
-    return undefined;
-  }
+  // getCurrentPositionAsync can sometimes take 5+ seconds to resolve while getLastKnownPositionAsync will fire immediately if the location matches the criteria
+  const location = (await Location.getLastKnownPositionAsync(lastKnownOptions)) ?? (await Location.getCurrentPositionAsync({accuracy}));
+  return {position: [location.coords.longitude, location.coords.latitude], accuracyInMeters: location.coords.accuracy};
 };
