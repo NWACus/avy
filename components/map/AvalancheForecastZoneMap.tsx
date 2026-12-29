@@ -16,6 +16,7 @@ import {usePreferences} from 'Preferences';
 import {AvalancheCenterID, DangerLevel, ForecastPeriod, MapLayerFeature, ProductType} from 'types/nationalAvalancheCenter';
 import {carvePolygonFeatures} from 'utils/carvePolygonFeatures';
 import {RequestedTime, requestedTimeToUTCDate} from 'utils/date';
+import {fetchUserLocation} from 'utils/fetchUserLocation';
 
 import {ForecastNavigationHeader} from 'components/content/navigation/ForecastMapNavigationHeader';
 import {DangerScale} from 'components/DangerScale';
@@ -28,10 +29,11 @@ import {Position} from 'geojson';
 import {useAllMapLayers} from 'hooks/useAllMapLayers';
 import {useCanadaZones} from 'hooks/useCanadaZones';
 import {logger} from 'logger';
-import {Alert, Linking, ViewInstance} from 'react-native';
+import {ViewInstance} from 'react-native';
 import Animated, {FadeIn, FadeOut} from 'react-native-reanimated';
 
 const LEGEND_FADE_DURATION_MS = 200;
+const LAST_KNOWN_LOCATION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 export interface MapProps {
   center_id: AvalancheCenterID;
@@ -209,41 +211,18 @@ export const AvalancheForecastZoneMap: React.FunctionComponent<MapProps> = ({cen
   }, [measureTopElements]);
 
   const onFetchLocation = useCallback(() => {
-    async function getUserLocation() {
-      const {status: existingStatus, canAskAgain} = await Location.getForegroundPermissionsAsync();
-
-      if (existingStatus !== Location.PermissionStatus.GRANTED) {
-        const finalStatus = canAskAgain ? (await Location.requestForegroundPermissionsAsync()).status : existingStatus;
-
-        if (finalStatus !== Location.PermissionStatus.GRANTED) {
-          Alert.alert('Location Permissions Denied', 'Please enable location permissions in settings in order to center the map', [
-            {
-              text: 'Cancel',
-              style: 'cancel',
-            },
-            {
-              text: 'Go to Settings',
-              onPress: () => void Linking.openSettings(),
-            },
-          ]);
-          return;
-        }
-      }
-
-      try {
-        // Get the last known location that's less than 12 hours old.
-        // getCurrentPositionAsync can sometimes take 5+ seconds to resolve while getLastKnownPositionAsync will fire immediately if the location matches the criteria
-        let location = await Location.getLastKnownPositionAsync({maxAge: 12 * 60 * 60 * 1000});
-        if (!location) {
-          location = await Location.getCurrentPositionAsync({accuracy: Location.LocationAccuracy.Low});
-        }
-        setUserLocation([location.coords.longitude, location.coords.latitude]);
-      } catch (error) {
-        logger.debug({error}, "Failed to fetch the user's location");
+    async function centerOnUserLocation() {
+      const location = await fetchUserLocation({
+        permissionDeniedMessage: 'Please enable location permissions in settings in order to center the map',
+        lastKnownOptions: {maxAge: LAST_KNOWN_LOCATION_MAX_AGE_MS},
+        accuracy: Location.LocationAccuracy.Low,
+      });
+      if (location) {
+        setUserLocation(location.position);
       }
     }
 
-    void getUserLocation();
+    void centerOnUserLocation();
   }, [setUserLocation]);
 
   const zones = useMemo(() => {
