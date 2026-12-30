@@ -87,6 +87,7 @@ type WeatherStationsDetailPageProps = {
 
 type WeatherStationDetailPageProps = {
   center_id: AvalancheCenterID;
+  name: string;
   stationId: string;
   source: WeatherStationSource;
   requestedTime: RequestedTimeString;

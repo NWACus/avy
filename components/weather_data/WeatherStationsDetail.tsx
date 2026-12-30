@@ -294,16 +294,14 @@ export const WeatherStationsDetail: React.FC<Props> = ({center_id, name, station
     navigation.setOptions({title: zoneName});
   }, [navigation, zoneName]);
 
-  if (incompleteQueryState(avalancheCenterMetadataResult, timeseriesResult) || !metadata || !timeseries) {
-    return <QueryState results={[avalancheCenterMetadataResult, timeseriesResult]} />;
-  }
+  const isIncomplete = incompleteQueryState(avalancheCenterMetadataResult, timeseriesResult) || !metadata || !timeseries;
 
   interface noteWithName extends StationNote {
     name: string;
   }
 
   const warnings: noteWithName[] = [];
-  for (const station of timeseries.STATION) {
+  for (const station of timeseries?.STATION ?? []) {
     if ('station_note' in station) {
       for (const note of station.station_note) {
         warnings.push({
@@ -345,7 +343,15 @@ export const WeatherStationsDetail: React.FC<Props> = ({center_id, name, station
           size="small"
           paddingTop={6}
         />
-        {timeseries.STATION.length === 0 ? <Body>No data found.</Body> : <TimeSeriesTable timeSeries={timeseries} />}
+        {isIncomplete ? (
+          <View flex={1}>
+            <QueryState results={[avalancheCenterMetadataResult, timeseriesResult]} />
+          </View>
+        ) : timeseries.STATION.length === 0 ? (
+          <Body>No data found.</Body>
+        ) : (
+          <TimeSeriesTable timeSeries={timeseries} />
+        )}
         <View height={16} />
       </VStack>
     </VStack>

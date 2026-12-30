@@ -103,6 +103,7 @@ export const WeatherStationMap: React.FunctionComponent<{
       if (selectedStationId === station.properties.stid) {
         navigation.navigate('stationDetail', {
           center_id: center_id,
+          name: station.properties.name,
           stationId: station.properties.stid,
           source: station.properties.source,
           requestedTime: requestedTime,
@@ -343,6 +344,7 @@ export const WeatherStationCard: React.FunctionComponent<{
     const onPress = useCallback(() => {
       navigation.navigate('stationDetail', {
         center_id: center_id,
+        name: station.properties.name,
         stationId: station.properties.stid,
         source: station.properties.source,
         requestedTime: formatRequestedTime(date),
