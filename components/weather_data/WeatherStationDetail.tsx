@@ -23,6 +23,7 @@ import {formatInTimeZone, parseRequestedTimeString, RequestedTimeString, utcDate
 
 interface Props {
   center_id: AvalancheCenterID;
+  name: string;
   stationId: string;
   source: WeatherStationSource;
   requestedTime: RequestedTimeString;
@@ -33,7 +34,7 @@ interface columnData {
   data: (number | string | null)[];
 }
 
-export const WeatherStationDetail: React.FC<Props> = ({center_id, stationId, source, requestedTime}) => {
+export const WeatherStationDetail: React.FC<Props> = ({center_id, name, stationId, source, requestedTime}) => {
   const [days, setDays] = useState(1);
   const avalancheCenterMetadataResult = useAvalancheCenterMetadata(centerOrPartnerCenter(center_id));
   const metadata = avalancheCenterMetadataResult.data;
@@ -54,22 +55,14 @@ export const WeatherStationDetail: React.FC<Props> = ({center_id, stationId, sou
   }, [analytics, center_id, stationId]);
   useFocusEffect(recordAnalytics);
 
-  if (incompleteQueryState(avalancheCenterMetadataResult, timeseriesResult) || !metadata || !timeseries) {
-    return <QueryState results={[avalancheCenterMetadataResult, timeseriesResult]} />;
-  }
-
-  if (timeseries.STATION.length !== 1) {
-    const message = `Avalanche center ${centerOrPartnerCenter(center_id)} had no weather station with id ${stationId}`;
-    Sentry.captureException(new Error(message));
-    return <NotFound what={[new NotFoundError(message, 'weather station')]} />;
-  }
+  const isIncomplete = incompleteQueryState(avalancheCenterMetadataResult, timeseriesResult) || !metadata || !timeseries;
 
   interface noteWithName extends StationNote {
     name: string;
   }
 
   const warnings: noteWithName[] = [];
-  for (const station of timeseries.STATION) {
+  for (const station of timeseries?.STATION ?? []) {
     if ('station_note' in station) {
       for (const note of station.station_note) {
         warnings.push({
@@ -81,29 +74,11 @@ export const WeatherStationDetail: React.FC<Props> = ({center_id, stationId, sou
   }
   warnings.sort((a, b) => b.start_date.localeCompare(a.start_date));
 
-  const observations = timeseries.STATION[0].observations.filter(i => 'date_time' in i && i['date_time']);
-  observations.sort((a, b) => {
-    return compareDesc(new Date(a['date_time'] || ''), new Date(b['date_time'] || ''));
-  });
-
-  const variables = orderStationVariables(timeseries.VARIABLES);
-  const allColumns: columnData[] = variables.map(v => ({variable: v, data: []}));
-  for (const observation of observations) {
-    for (const column of allColumns) {
-      if (column.variable.variable in observation) {
-        column.data.push(observation[column.variable.variable]);
-      } else {
-        column.data.push(null);
-      }
-    }
-  }
-
-  const columns = allColumns.filter(column => column.data.filter(i => !!i).length !== 0);
   return (
     <VStack width="100%" height="100%" alignItems="stretch">
       <VStack width="100%" height="100%" p={16} space={8}>
         <HStack space={8} alignItems="center">
-          <BodyBlack style={{textTransform: 'capitalize'}}>{timeseries.STATION[0].name.toLowerCase()}</BodyBlack>
+          <BodyBlack style={{textTransform: 'capitalize'}}>{name.toLowerCase()}</BodyBlack>
           {warnings.length > 0 && (
             <InfoTooltip
               outlineIcon="notifications-outline"
@@ -129,15 +104,55 @@ export const WeatherStationDetail: React.FC<Props> = ({center_id, stationId, sou
           size="small"
           paddingTop={6}
         />
-        {columns.length > 0 ? (
-          <WeatherDataTable columns={columns} timeseries={timeseries} />
+        {isIncomplete ? (
+          <View flex={1}>
+            <QueryState results={[avalancheCenterMetadataResult, timeseriesResult]} />
+          </View>
         ) : (
-          <NotFound terminal={true} what={[new NotFoundError('', 'any telemetry data for this station and time range')]} />
+          <StationObservations center_id={center_id} stationId={stationId} timeseries={timeseries} />
         )}
         <View height={16} />
       </VStack>
     </VStack>
   );
+};
+
+interface StationObservationsProps {
+  center_id: AvalancheCenterID;
+  stationId: string;
+  timeseries: WeatherStationTimeseries;
+}
+
+const StationObservations: React.FC<StationObservationsProps> = ({center_id, stationId, timeseries}) => {
+  if (timeseries.STATION.length !== 1) {
+    const message = `Avalanche center ${centerOrPartnerCenter(center_id)} had no weather station with id ${stationId}`;
+    Sentry.captureException(new Error(message));
+    return <NotFound what={[new NotFoundError(message, 'weather station')]} />;
+  }
+
+  const observations = timeseries.STATION[0].observations.filter(i => 'date_time' in i && i['date_time']);
+  observations.sort((a, b) => {
+    return compareDesc(new Date(a['date_time'] || ''), new Date(b['date_time'] || ''));
+  });
+
+  const variables = orderStationVariables(timeseries.VARIABLES);
+  const allColumns: columnData[] = variables.map(v => ({variable: v, data: []}));
+  for (const observation of observations) {
+    for (const column of allColumns) {
+      if (column.variable.variable in observation) {
+        column.data.push(observation[column.variable.variable]);
+      } else {
+        column.data.push(null);
+      }
+    }
+  }
+
+  const columns = allColumns.filter(column => column.data.filter(i => !!i).length !== 0);
+  if (columns.length === 0) {
+    return <NotFound terminal={true} what={[new NotFoundError('', 'any telemetry data for this station and time range')]} />;
+  }
+
+  return <WeatherDataTable columns={columns} timeseries={timeseries} />;
 };
 
 // the following is adapted from the NAC Vue.js application - unfortunately this is logic that will for the meanwhile
